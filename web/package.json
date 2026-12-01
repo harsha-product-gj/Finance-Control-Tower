@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "tokens": "node scripts/gen-tokens.mts",
-    "user:create": "node --env-file=.env.local scripts/create-user.mts"
+    "user:create": "node --env-file=.env.local scripts/create-user.mts",
+    "user:invite": "node --env-file=.env.local scripts/invite-user.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -1,8 +1,8 @@
-// Makes a one-time invite link for the Finance Control Tower app.
+// Gives someone access to the Finance Control Tower with a temporary password.
 // Usage: npm run user:invite -- person@company.com "Full Name"
-// The link signs the person in once and asks them to set a password. Send it yourself
-// (Supabase's built-in mailer only delivers to the Supabase team's own addresses).
-// Running it again for someone who already has an account gives a fresh link that resets the password.
+// Prints a temporary password to send them. On first sign-in the app makes them pick their own.
+// Running it again for an existing account issues a new temporary password (use it for resets).
+import { randomInt } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,13 +14,29 @@ const fullName = nameParts.join(" ").trim();
 if (!url || !key) { console.error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local first."); process.exit(1); }
 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { console.error('Usage: npm run user:invite -- person@company.com "Full Name"'); process.exit(1); }
 
+// 12 characters from an alphabet without look-alikes (no 0/O, 1/l/I), in groups of four.
+const ABC = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+const group = () => Array.from({ length: 4 }, () => ABC[randomInt(ABC.length)]).join("");
+const password = `${group()}-${group()}-${group()}`;
+
 const sb = createClient(url, key, { auth: { persistSession: false } });
-let res = await sb.auth.admin.generateLink({ type: "invite", email, options: { data: fullName ? { full_name: fullName } : undefined } });
-let type = "invite";
-if (res.error && /already|registered|exists/i.test(res.error.message)) {
-  res = await sb.auth.admin.generateLink({ type: "recovery", email });
-  type = "recovery";
+const created = await sb.auth.admin.createUser({
+  email, password, email_confirm: true,
+  user_metadata: fullName ? { full_name: fullName } : {},
+  app_metadata: { must_reset: true },
+});
+let action = "Created";
+if (created.error) {
+  if (!/already|registered|exists/i.test(created.error.message)) { console.error(`Could not create user: ${created.error.message}`); process.exit(1); }
+  const { data: list, error } = await sb.auth.admin.listUsers({ perPage: 1000 });
+  const user = list?.users.find((u) => u.email?.toLowerCase() === email);
+  if (error || !user) { console.error("That email has an account but it could not be found to reset."); process.exit(1); }
+  const upd = await sb.auth.admin.updateUserById(user.id, {
+    password, email_confirm: true,
+    ...(fullName ? { user_metadata: { ...user.user_metadata, full_name: fullName } } : {}),
+    app_metadata: { ...user.app_metadata, must_reset: true },
+  });
+  if (upd.error) { console.error(`Could not reset: ${upd.error.message}`); process.exit(1); }
+  action = "Reset";
 }
-if (res.error || !res.data.properties?.hashed_token) { console.error(`Could not make a link: ${res.error?.message ?? "no token returned"}`); process.exit(1); }
-const link = `${site}/auth/confirm?token_hash=${res.data.properties.hashed_token}&type=${type}&next=/welcome`;
-console.log(`${type === "invite" ? "Invite" : "Password reset"} link for ${email} (works once):\n${link}`);
+console.log(`${action} ${email}. Send them:\n  Sign in at ${site}\n  Email: ${email}\n  Temporary password: ${password}\nThey'll be asked to set their own password on first sign-in.`);

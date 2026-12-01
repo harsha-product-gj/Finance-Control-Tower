@@ -21,20 +21,20 @@ export type Folder = {
 
 const MONEY: Role[] = ["admin", "leadership", "finance"];
 export const FOLDERS: Folder[] = [
-  { id: "recon", label: "Reconciliation", about: "Marketplace payout and fulfilment recon, every run", phase: "Phases 1 and 3",
+  { id: "recon", label: "Reconciliation", about: "Marketplace payout and fulfilment recon, every run", phase: "Phases 1 and 2",
     roles: ["admin", "leadership", "finance", "ops", "ca"],
     subs: [{ id: "flipkart", label: "Flipkart" }, { id: "amazon", label: "Amazon" }, { id: "retailez", label: "RetailEZ" }] },
-  { id: "tasks", label: "Team tasks", about: "Gap tasks by owner, with status carried week to week", phase: "Phase 2",
-    roles: ["admin", "leadership", "finance", "ops"], subs: [{ id: "owners", label: "Owner task sheets" }] },
-  { id: "receivables", label: "Receivables", about: "What each marketplace owes, by age", phase: "Phase 3",
+  { id: "receivables", label: "Receivables", about: "What each marketplace owes, by age", phase: "Phase 2",
     roles: MONEY, subs: [{ id: "ageing", label: "Ageing" }] },
+  { id: "tasks", label: "Team tasks", about: "Gap tasks by owner, with status carried week to week", phase: "Phase 3",
+    roles: ["admin", "leadership", "finance", "ops"], subs: [{ id: "owners", label: "Owner task sheets" }] },
   { id: "cash", label: "Cash", about: "8-week cash forecast and supplier payables", phase: "Phase 5",
     roles: MONEY, subs: [{ id: "forecast", label: "Forecast" }, { id: "payables", label: "Payables" }] },
   { id: "margin", label: "Margin", about: "Contribution margin by order, SKU and channel", phase: "Phase 6",
     roles: MONEY, subs: [{ id: "contribution", label: "Contribution margin" }] },
   { id: "pnl", label: "P&L", about: "Monthly P&L and founders' summaries", phase: "Phase 7",
     roles: MONEY, subs: [{ id: "monthly", label: "Monthly P&L" }] },
-  { id: "ca", label: "CA pack", about: "Data in the formats the CA uses to validate and file", phase: "Phase 7",
+  { id: "ca", label: "CA pack", about: "Filing formats per return, agreed with the CA. Until then the CA uses the reconciliation workbooks", phase: "Phase 7",
     roles: ["admin", "leadership", "finance", "ca"],
     subs: [{ id: "gst", label: "GST" }, { id: "tds-tcs", label: "TDS and TCS" }, { id: "books", label: "Books and audit" }] },
 ];

@@ -41,8 +41,8 @@ export const APPS: NavApp[] = [
     items: [
       { label: "All folders", href: "/downloads", icon: "downloads" },
       { label: "Reconciliation", href: "/downloads/recon", icon: "folder" },
-      { label: "Team tasks", href: "/downloads/tasks", icon: "folder" },
       { label: "Receivables", href: "/downloads/receivables", icon: "folder" },
+      { label: "Team tasks", href: "/downloads/tasks", icon: "folder" },
       { label: "Cash", href: "/downloads/cash", icon: "folder" },
       { label: "Margin", href: "/downloads/margin", icon: "folder" },
       { label: "P&L", href: "/downloads/pnl", icon: "folder" },

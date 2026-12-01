@@ -1,6 +1,6 @@
-import { Check, CircleDashed, Flag, LoaderCircle } from "lucide-react";
+import { Check, CircleDashed, CirclePause, Flag, LoaderCircle } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { NEXT_AFTER, PHASES, phaseStates, progress, ROADMAP_UPDATED, type PhaseState, type StepStatus } from "@/lib/roadmap";
+import { active, NEXT_AFTER, PHASES, phaseStates, progress, ROADMAP_UPDATED, type PhaseState, type StepStatus } from "@/lib/roadmap";
 import { fmtDate } from "@/lib/format";
 import { Badge, PageHeader } from "@/components/ui";
 
@@ -35,10 +35,12 @@ function StepIcon({ status }: { status: StepStatus }) {
     return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ds-background-success-bold text-ds-text-inverse"><Check size={13} strokeWidth={3} aria-hidden /></span>;
   if (status === "doing")
     return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ds-background-information text-ds-icon-information"><LoaderCircle size={14} strokeWidth={2.5} aria-hidden /></span>;
+  if (status === "later")
+    return <span className="grid h-5 w-5 shrink-0 place-items-center text-ds-icon-subtlest"><CirclePause size={18} strokeWidth={1.75} aria-hidden /></span>;
   return <span className="grid h-5 w-5 shrink-0 place-items-center text-ds-icon-subtlest"><CircleDashed size={18} strokeWidth={1.75} aria-hidden /></span>;
 }
 
-const STEP_LABEL: Record<StepStatus, string> = { done: "Done", doing: "In progress", todo: "Not started" };
+const STEP_LABEL: Record<StepStatus, string> = { done: "Done", doing: "In progress", todo: "Not started", later: "Parked for later" };
 
 export default async function RoadmapPage() {
   await requireUser();
@@ -46,6 +48,8 @@ export default async function RoadmapPage() {
   const all = PHASES.flatMap((p) => p.steps);
   const overall = progress(all);
   const doneSteps = all.filter((s) => s.status === "done").length;
+  const counted = active(all).length;
+  const parked = all.length - counted;
   const current = PHASES[states.indexOf("active")];
 
   return (
@@ -61,7 +65,8 @@ export default async function RoadmapPage() {
           <Ring value={overall} size={104} stroke={10} color="var(--ds-background-success-bold)" label="Whole roadmap" />
           <div className="min-w-0">
             <p className="text-xs text-ds-text-subtle">Whole roadmap</p>
-            <p className="text-[28px] leading-8 tabular-nums">{doneSteps} of {all.length} steps done</p>
+            <p className="text-[28px] leading-8 tabular-nums">{doneSteps} of {counted} steps done</p>
+            {parked > 0 && <p className="text-xs text-ds-text-subtlest">{parked} more parked for later, not counted</p>}
             {current && <p className="mt-1 text-ds-text-subtle">Now building: <b className="text-ds-text">Phase {current.n}, {current.title}</b></p>}
           </div>
         </div>
@@ -100,6 +105,8 @@ export default async function RoadmapPage() {
           const st = STATE[state];
           const v = progress(p.steps);
           const done = p.steps.filter((s) => s.status === "done").length;
+          const steps = active(p.steps);
+          const later = p.steps.length - steps.length;
           return (
             <li key={p.n} id={`phase-${p.n}`} className="relative flex scroll-mt-20 gap-3 md:gap-4">
               <span className={`relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold md:h-12 md:w-12 md:text-base ${
@@ -124,20 +131,20 @@ export default async function RoadmapPage() {
 
                 <div className="mt-3 flex items-center gap-2">
                   <div className="flex h-2 flex-1 gap-[2px] overflow-hidden rounded-full" aria-hidden>
-                    {p.steps.map((s) => (
+                    {steps.map((s) => (
                       <span key={s.label} className="h-full flex-1"
                         style={{ background: s.status === "done" ? "var(--ds-background-success-bold)" : s.status === "doing" ? "var(--ds-background-information-bold)" : "var(--ds-background-neutral)" }} />
                     ))}
                   </div>
-                  <span className="shrink-0 text-xs tabular-nums text-ds-text-subtle">{done}/{p.steps.length} steps</span>
+                  <span className="shrink-0 text-xs tabular-nums text-ds-text-subtle">{done}/{steps.length} steps{later > 0 && <> · {later} later</>}</span>
                 </div>
 
                 <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                   {p.steps.map((s) => (
                     <li key={s.label} className="flex items-start gap-2">
                       <StepIcon status={s.status} />
-                      <span className={s.status === "done" ? "text-ds-text" : s.status === "doing" ? "font-medium text-ds-text" : "text-ds-text-subtle"}>
-                        {s.label}<span className="sr-only"> ({STEP_LABEL[s.status]})</span>
+                      <span className={s.status === "done" ? "text-ds-text" : s.status === "doing" ? "font-medium text-ds-text" : s.status === "later" ? "text-ds-text-subtlest" : "text-ds-text-subtle"}>
+                        {s.label}{s.status === "later" && <span className="ml-1.5 text-xs" aria-hidden>· Later</span>}<span className="sr-only"> ({STEP_LABEL[s.status]})</span>
                       </span>
                     </li>
                   ))}

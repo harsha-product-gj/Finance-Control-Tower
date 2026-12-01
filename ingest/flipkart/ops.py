@@ -1,9 +1,11 @@
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from config import *
 import pandas as pd, numpy as np, openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
-A='/mnt/project-files/finance-control-tower/flipkart-recon/SleepyHug_FK_Fulfilment_Recon_A_Gaps_and_Tasks_SepOct2026.xlsx'
-OUT='/mnt/project-files/finance-control-tower/flipkart-recon/SleepyHug_FK_Ops_Task_Sheet_SepOct2026.xlsx'
+A=FULFIL_A
+OPS_OUT=OPS
 x=pd.ExcelFile(A); S={s[:2]:x.parse(s,dtype=str) for s in x.sheet_names if s[:1]=='G'}
 num=lambda s: pd.to_numeric(s,errors='coerce').fillna(0)
 def fmt_d(s): return pd.to_datetime(s,errors='coerce').dt.strftime('%d-%b-%Y')
@@ -100,8 +102,8 @@ task('T14','Cancelled FK, shipped by us','Warehouse + Logistics','Medium',
  'Status. "What you found": Shipped Yes/No, RTO AWB, or Unicommerce cancelled.',
  g8[t8=='F50'], ORD)
 task('T15','RTO back, FK return pending','Warehouse','Medium',
- 'Unicommerce shows these parcels came back to us in November, but Flipkart has not yet created the return. This is mostly timing.',
- 'Confirm the unit is physically in stock. We will re-check against the November returns report.',
+ 'Unicommerce shows these parcels came back to us in '+NEXT_LONG+', but Flipkart has not yet created the return. This is mostly timing.',
+ 'Confirm the unit is physically in stock. We will re-check against the '+NEXT_LONG+' returns report.',
  'Warehouse shelf; Unicommerce','Status. "What you found": Found / Not found.',
  g8[t8=='F33'], ORD)
 task('T16','FK delivered, UC pending','Logistics','Medium',
@@ -126,7 +128,7 @@ task('T19','Different size shipped','Warehouse + Catalog','Low',
  'Status. "What you found": Correct size shipped (mapping error) / Wrong size shipped. "Evidence": mapping fixed Yes/No.',
  g9[~t9.isin(['F90','F91'])], ORD+['sku_mismatch'])
 task('T20','Not in UC or extra FK line','Warehouse + Marketplace','Low',
- 'A few Flipkart lines have no Unicommerce order, or Flipkart has an extra line shipped in November (likely a replacement).',
+ 'A few Flipkart lines have no Unicommerce order, or Flipkart has an extra line shipped in '+NEXT_LONG+' (likely a replacement).',
  'Search Unicommerce by Order ID; for extra lines, confirm on Seller Hub whether it is a replacement.',
  'Unicommerce; Seller Hub orders','Status. "What you found": what you found.',
  g9[t9.isin(['F90','F91'])], ORD)
@@ -167,7 +169,7 @@ T.sort(key=lambda t:(t['code'] in WATCH,-_val(t),-len(t['rows'])))
 wb=openpyxl.Workbook(); H=Font(bold=True,color='FFFFFF'); HF=PatternFill('solid',fgColor='1F3A5F'); UF=PatternFill('solid',fgColor='FFF2CC')
 wrap=Alignment(wrap_text=True,vertical='top')
 how=wb.active; how.title='How to use'
-lines=[('SleepyHug – Flipkart order checks for Ops (orders placed Sep–Oct 2026)',True),('',False),
+lines=[('SleepyHug – Flipkart order checks for Ops (orders placed '+MONTHS.replace('-','–')+' '+str(TO.year)+')',True),('',False),
  ('1. Open the "Task list" tab. Each row is one task: the case in plain English, what to check, where, and what to confirm.',False),
  ('2. Find the tasks with your name in the "Owner" column. Tasks are listed biggest money first. The "Open this tab" column links to the tab with the orders for that task.',False),
  ('3. Open that tab. Filter by "Location" to see only your warehouse. Each row is one order to check.',False),
@@ -233,6 +235,6 @@ for t in T:
     dv=DataValidation(type='list',formula1=STAT,allow_blank=True); ws.add_data_validation(dv); dv.add(f'{sc}4:{sc}{max(ws.max_row,4)}')
     ws.freeze_panes='C4'; ws.auto_filter.ref=f'A3:{get_column_letter(ncol+1)}{ws.max_row}'
     ws.cell(1,ncol+3,'← Back to Task list').hyperlink="#'Task list'!A1"
-wb.save(OUT)
-import os; print(os.path.getsize(OUT))
+wb.save(OPS_OUT)
+import os; print(os.path.getsize(OPS_OUT))
 for t in T: print(t['code'],t['tab'],len(t['rows']),round(num(t['rows'][vcol(t['rows'])]).sum()))

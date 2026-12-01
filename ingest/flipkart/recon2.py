@@ -1,19 +1,18 @@
-import sys; sys.path.insert(0,'/tmp/claude-0/work')
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from config import *
 from load import *
 import pandas as pd, numpy as np
-TODAY=pd.Timestamp('2026-11-30')
 num=lambda x: pd.to_numeric(x,errors='coerce').fillna(0)
 dt=lambda x: pd.to_datetime(x,errors='coerce')
-OUT='/mnt/project-files/finance-control-tower/flipkart-recon/'
 # ---------------- Flipkart
-o=pd.concat([simple(D+'fk_orders_A.xlsx','Orders'),simple(D+'fk_orders_B.xlsx','Orders')]).drop_duplicates('order_item_id')
-p=pd.concat([pnl(D+'fk_pnl_A.xlsx'),pnl(D+'fk_pnl_B.xlsx')]); p=p[p['Order Item ID'].notna()].drop_duplicates('oi')
-r=pd.concat([simple(D+'fk_returns_A.xlsx','Returns'),simple(D+'fk_returns_B.xlsx','Returns')]).drop_duplicates('return_id')
-s=settled(D+'fk_settled_2026-10.xlsx')
+o=pd.concat([simple(f,'Orders') for f in files('fk_orders_*.xlsx')]).drop_duplicates('order_item_id')
+p=pd.concat([pnl(f) for f in files('fk_pnl_*.xlsx')]); p=p[p['Order Item ID'].notna()].drop_duplicates('oi')
+r=pd.concat([simple(f,'Returns') for f in files('fk_returns_*.xlsx')]).drop_duplicates('return_id')
+s=pd.concat([settled(f) for f in SETTLED])
 # ---------------- Unicommerce
-U=pd.read_csv(D+'uc_sale_orders.csv',dtype=str,low_memory=False)
-CR=pd.read_csv(D+'uc_courier_returns.csv',dtype=str)
-RP=pd.read_csv(D+'uc_reverse_pickup.csv',dtype=str)
+U=pd.concat([pd.read_csv(f,dtype=str,low_memory=False) for f in files('uc_sale_orders*.csv')]).drop_duplicates()
+CR=pd.concat([pd.read_csv(f,dtype=str) for f in files('uc_courier_returns*.csv')]).drop_duplicates()
+RP=pd.concat([pd.read_csv(f,dtype=str) for f in files('uc_reverse_pickup*.csv')]).drop_duplicates()
 U=U.merge(CR[['Shipping Package Code','Return Delivery Date','Putaway Status','Putaway Date','Return Facility']].drop_duplicates('Shipping Package Code'),on='Shipping Package Code',how='left')
 U['oid']=U['Display Order Code'].str.strip(); U['usku']=U['Item SKU Code'].str.strip()
 ucols={'Channel Name':'uc_channel','Facility':'uc_facility','Sale Order Item Status':'uc_item_status','Shipping Package Status Code':'uc_pkg_status',
@@ -119,20 +118,26 @@ def ftag(x):
     if rs=='completed': return 'F03 Tallied: delivered, returned and closed'
     if x.fk_delivered=='Yes' and x.uc_delivered=='Yes':
         if x.payout_tag.startswith('P1'): return 'F10 Tallied: delivered on both, paid'
+        if x.payout_tag.startswith('P3 Unpaid: within') or (x.fk_pnl_status=='RETURN_CANCELLED' and (x.days_since_dispatch or 0)<=OVERDUE):
+            return 'F13 Delivered, payout not due yet (within %d-day payout cycle)'%OVERDUE
         if x.fk_pnl_status=='RETURN_CANCELLED': return 'F12 Delivered, return cancelled, payout not received'
-        if x.order_item_status=='RETURN_REQUESTED' or x.fk_pnl_status=='RETURN_REQUESTED': return 'F42 Delivered, return requested after Oct (not in returns report yet)'
+        if x.order_item_status=='RETURN_REQUESTED' or x.fk_pnl_status=='RETURN_REQUESTED': return 'F42 Delivered, return requested after '+AFTER+' (not in returns report yet)'
         return 'F11 Delivered on both, payout not complete'
     if x.uc_pkg_status in ('RETURNED','RETURN_EXPECTED') or x.uc_tracking_status=='RTO_IN_TRANSIT':
-        return 'F33 RTO in Unicommerce, no Flipkart return record yet (Nov)'
+        return 'F33 RTO in Unicommerce, no Flipkart return record yet ('+NEXT+')'
     if x.order_item_status in ('CANCELLED','REJECTED'):
         if x.uc_item_status=='CANCELLED' or pd.isna(x.dispatched_date) and x.uc_pkg_status not in ('DELIVERED','SHIPPED','DISPATCHED'): return 'F02 Tallied: cancelled on both'
         return 'F50 Cancelled on Flipkart, dispatched/active in Unicommerce'
     if x.fk_delivered=='Yes' and x.uc_delivered=='No': return 'F51 Delivered on Flipkart, not delivered in Unicommerce'
-    if x.uc_delivered=='Yes' and x.fk_delivered=='No': return 'F52 Delivered in Unicommerce, not on Flipkart'
+    if x.uc_delivered=='Yes' and x.fk_delivered=='No':
+        if pd.notna(x.uc_delivered_d) and (TODAY-x.uc_delivered_d).days<=3: return 'F60 In progress (delivered in Unicommerce in the last 3 days; Flipkart not updated yet)'
+        return 'F52 Delivered in Unicommerce, not on Flipkart'
     if rs=='completed': return 'F03 Tallied: return completed'
     if x.order_item_status=='RETURNED' or x.uc_pkg_status=='RETURNED': return 'F32 Returned, check Flipkart closure'
     return 'F60 In progress (not yet delivered)'
+m1['uc_delivered_d']=dt(m1.uc_delivery_time).dt.normalize()
 m1['recon_tag']=m1.apply(ftag,axis=1)
+m1=m1.drop(columns='uc_delivered_d')
 m1['value_ref']=np.where(num(m1.fk_item_value)>0,num(m1.fk_item_value),num(m1.uc_selling_price))
-m1.to_pickle('/tmp/claude-0/work/m1.pkl')
+m1.to_pickle(M1); open(WORK+'overdue_days.txt','w').write(str(OVERDUE))
 print(m1.payout_tag.value_counts()); print(m1.recon_tag.value_counts()); print(m1.uc_match.value_counts()); print(OVERDUE)

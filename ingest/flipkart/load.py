@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np, re
-D='/tmp/claude-0/fk/'
+from config import D
 def clean(s): return s.astype(str).str.replace('"','').str.replace('SKU:','').str.replace('OI:','').str.strip()
 def settled(path):
     raw=pd.read_excel(path,sheet_name='Orders',header=None)

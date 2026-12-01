@@ -8,7 +8,7 @@ Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 Usage: python3 load_to_supabase.py --m1 m1.pkl --fulfil-a A.xlsx --returns r1.xlsx r2.xlsx \
           --from 2026-09-01 --to 2026-10-31 [--dry-run]
 """
-import argparse, json, os, sys, math, urllib.request
+import argparse, json, os, sys, math, urllib.request, urllib.error
 import pandas as pd
 
 def clean(v):
@@ -17,6 +17,10 @@ def clean(v):
     if isinstance(v, pd.Timestamp): return v.isoformat()
     if pd.isna(v) if not isinstance(v, (list, dict)) else False: return None
     return v
+
+def blank(v):
+    v = str(v).strip()
+    return None if v in ('', 'nan', 'NaT', 'None') else v
 
 def ts(v):
     t = pd.to_datetime(v, errors='coerce')
@@ -41,8 +45,11 @@ class Rest:
               data=json.dumps(rows).encode() if rows is not None else None,
               headers={'apikey': self.key, 'Authorization': f'Bearer {self.key}',
                        'Content-Type': 'application/json', 'Prefer': prefer})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            b = r.read(); return json.loads(b) if b else []
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                b = r.read(); return json.loads(b) if b else []
+        except urllib.error.HTTPError as e:
+            sys.exit(f'{method} {table} failed: HTTP {e.code} {e.read().decode()[:500]}')
     def upsert(self, table, rows, on_conflict, chunk=1000):
         for i in range(0, len(rows), chunk):
             self.call('POST', table, rows[i:i+chunk], f'?on_conflict={on_conflict}',
@@ -98,8 +105,8 @@ def main():
         parts = [str(getattr(r, c)).split(' ; ') for c in ['evidence_neft_utr','evidence_payment_dates','evidence_amounts','evidence_reasons','evidence_txn_status']]
         for i, (utr, d, amt, rs, st) in enumerate(zip(*parts), 1):
             sl.append(dict(channel='flipkart', order_item_id=str(r.order_item_id), txn_no=i, amount=num(amt),
-                reason=None if rs == 'nan' else rs, txn_status=None if st == 'nan' else st, payment_date=None if d == 'nan' else d[:10],
-                neft_utr=None if utr == 'nan' else utr, source_file_id=sf))
+                reason=blank(rs), txn_status=blank(st), payment_date=(blank(d) or '')[:10] or None,
+                neft_utr=blank(utr), source_file_id=sf))
     api.upsert('recon_settlement_lines', sl, 'channel,order_item_id,txn_no,neft_utr')
 
     if a.returns:

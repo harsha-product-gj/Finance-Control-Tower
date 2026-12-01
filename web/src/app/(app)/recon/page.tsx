@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { ArrowRight, Database } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { pickRun, summarizeRun } from "@/lib/recon/queries";
+import { resolveScope, summarizeRun } from "@/lib/recon/queries";
 import { GAP_TABS, PAYOUT_GROUPS, RECON_GROUPS } from "@/lib/recon/tags";
 import { fmtMoneyShort, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
-import { KpiRow, KpiTile, Meter, RunLine, RunPicker, SegmentBar } from "@/components/recon";
+import { KpiRow, KpiTile, EarlierOrdersNote, Meter, RunLine, ScopePicker, SegmentBar } from "@/components/recon";
 
 const PRIORITY_TONE = { High: "danger", Medium: "warning", Low: "neutral" } as const;
 
 export default async function ReconOverview({ searchParams }: PageProps<"/recon">) {
   await requireUser();
   const sp = await searchParams;
-  const { runs, run } = await pickRun(typeof sp.run === "string" ? sp.run : undefined);
-  if (!run) {
+  const scope = await resolveScope(sp);
+  if (!scope) {
     return (
       <>
         <PageHeader title="Flipkart reconciliation" />
@@ -21,8 +21,8 @@ export default async function ReconOverview({ searchParams }: PageProps<"/recon"
       </>
     );
   }
-  const s = await summarizeRun(run.id);
-  const runQs = runs[0]?.id === run.id ? "" : `?run=${run.id}`;
+  const { runs, run, period, qs: runQs } = scope;
+  const s = await summarizeRun(run.id, period);
   const unpaid = s.payout.pending.items + s.payout.disputed.items;
   const unpaidValue = s.payout.pending.value + s.payout.disputed.value;
 
@@ -30,9 +30,10 @@ export default async function ReconOverview({ searchParams }: PageProps<"/recon"
     <>
       <PageHeader
         title="Flipkart reconciliation"
-        description={<RunLine run={run} />}
-        actions={runs.length > 1 ? <RunPicker runs={runs} current={run} /> : undefined}
+        description={<RunLine run={run} period={period} />}
+        actions={<ScopePicker scope={scope} />}
       />
+      <EarlierOrdersNote count={s.earlierOrderGaps} />
 
       <KpiRow>
         <KpiTile label="Order items" value={fmtNum(s.total.items)} note={`${fmtMoneyShort(s.total.value)} order value`} />

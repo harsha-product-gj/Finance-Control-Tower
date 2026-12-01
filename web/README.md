@@ -14,7 +14,7 @@ Stack: Next.js 16 · Supabase (Postgres + Auth) · Vercel. UI follows the **Inte
 | Order lookup `/recon/orders?q=` | Full trail of an OD order or order item: Flipkart status, Unicommerce line, ledger payouts with UTR, returns, gap checks |
 | Run history `/recon/runs` | Every run with reconciled share, open gaps and the change since the previous run |
 
-Every screen takes `?run=<id>`; the default is the latest run with results.
+Every screen except Order lookup takes `?run=<id>` (default: the latest run with results) and `?from=YYYY-MM&to=YYYY-MM` to show orders from one month or a range of months (default: all months in the run). The month filter goes by Flipkart order date; gap items that are returns on orders older than the run's period count only under all months. The sidebar keeps the chosen run and months as you move between screens.
 
 ## Local setup
 

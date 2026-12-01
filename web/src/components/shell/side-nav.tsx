@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { activeApp, APPS, type NavApp } from "@/lib/nav";
 import { PoweredByIntellsys } from "@/components/intellsys";
 import { NavIcon } from "./icons";
@@ -39,11 +39,28 @@ export function AppRail({ apps = APPS }: { apps?: NavApp[] }) {
   );
 }
 
+/**
+ * Keep the chosen run and months when moving between recon screens.
+ * Order lookup takes neither; run history compares every run, so it keeps only the months.
+ */
+function useScopedHref() {
+  const sp = useSearchParams();
+  return (href: string) => {
+    if (!href.startsWith("/recon") || href.startsWith("/recon/orders")) return href;
+    const keep = href.startsWith("/recon/runs") ? ["from", "to"] : ["run", "from", "to"];
+    const q = new URLSearchParams();
+    for (const k of keep) { const v = sp.get(k); if (v) q.set(k, v); }
+    const qs = q.toString();
+    return qs ? `${href}?${qs}` : href;
+  };
+}
+
 /** Module list for the active app (desktop sidebar, mobile tab row). */
 export function ModuleNav({ apps = APPS, variant }: { apps?: NavApp[]; variant: "sidebar" | "tabs" }) {
   const pathname = usePathname();
   const app = activeApp(pathname, apps);
   const hrefs = app.items.map((x) => x.href);
+  const scoped = useScopedHref();
 
   if (variant === "tabs") {
     return (
@@ -51,7 +68,7 @@ export function ModuleNav({ apps = APPS, variant }: { apps?: NavApp[]; variant: 
         {app.items.filter((i) => !i.soon).map((i) => {
           const on = isActive(pathname, i.href, hrefs);
           return (
-            <Link key={i.href} href={i.href}
+            <Link key={i.href} href={scoped(i.href)}
               className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 py-2 ${
                 on ? "border-ds-border-selected font-medium text-ds-text-selected" : "border-transparent text-ds-text"
               }`}>
@@ -73,7 +90,7 @@ export function ModuleNav({ apps = APPS, variant }: { apps?: NavApp[]; variant: 
           const base = "relative flex h-8 items-center gap-2 rounded-ds-small px-2";
           return (
             <li key={i.href}>
-              <Link href={i.href} aria-current={on ? "page" : undefined}
+              <Link href={scoped(i.href)} aria-current={on ? "page" : undefined}
                 className={`${base} ds-focus ${
                   on
                     ? "bg-ds-background-selected text-ds-text-selected before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-0.5 before:rounded before:bg-ds-border-selected"

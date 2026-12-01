@@ -1,8 +1,8 @@
 // Building blocks for the recon screens (Intellsys KpiTile, segmented bar, run picker).
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { fmtDateTime, fmtNum, fmtPct, fmtPeriod } from "@/lib/format";
-import type { Run } from "@/lib/recon/queries";
+import { fmtDateTime, fmtMonth, fmtMonthRange, fmtNum, fmtPct, fmtPeriod } from "@/lib/format";
+import type { Period, Run, Scope } from "@/lib/recon/queries";
 
 /** Intellsys KpiTile: label, 28px value, optional note. */
 export function KpiTile({ label, value, note, href }: { label: string; value: ReactNode; note?: ReactNode; href?: string }) {
@@ -69,28 +69,67 @@ export function Meter({ value, color = "var(--ds-background-success-bold)", labe
   );
 }
 
-/** Run picker: a GET form so the chosen run stays in the URL. */
-export function RunPicker({ runs, current, extra = {} }: { runs: Run[]; current: Run; extra?: Record<string, string> }) {
+/**
+ * Run and month picker: a GET form so the choice stays in the URL and on every link.
+ * From and To pick one month (same month) or a range; the full range means all months.
+ */
+export function ScopePicker({ scope, extra = {}, showRun = true }: { scope: Scope; extra?: Record<string, string>; showRun?: boolean }) {
+  const { runs, run, months, period } = scope;
+  const from = period?.from ?? months[0];
+  const to = period?.to ?? months[months.length - 1];
+  const sel = "ds-input h-8 w-auto pr-8";
   return (
-    <form method="get" className="flex items-center gap-2">
+    <form method="get" className="flex flex-wrap items-center gap-2">
       {Object.entries(extra).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <label htmlFor="run" className="text-ds-text-subtle">Run</label>
-      <select id="run" name="run" defaultValue={current.id} className="ds-input h-8 w-auto pr-8">
-        {runs.map((r, i) => (
-          <option key={r.id} value={r.id}>
-            {fmtPeriod(r.order_period_from, r.order_period_to)} · {fmtDateTime(r.run_at)}{i === 0 ? " (latest)" : ""}
-          </option>
-        ))}
-      </select>
+      {showRun && runs.length > 1 ? (
+        <>
+          <label htmlFor="run" className="text-ds-text-subtle">Run</label>
+          <select id="run" name="run" defaultValue={run.id} className={sel}>
+            {runs.map((r, i) => (
+              <option key={r.id} value={r.id}>
+                {fmtPeriod(r.order_period_from, r.order_period_to)} · {fmtDateTime(r.run_at)}{i === 0 ? " (latest)" : ""}
+              </option>
+            ))}
+          </select>
+        </>
+      ) : scope.params.run ? <input type="hidden" name="run" value={scope.params.run} /> : null}
+      {months.length > 1 && (
+        <>
+          <label htmlFor="from" className="text-ds-text-subtle">Orders from</label>
+          <select id="from" name="from" defaultValue={from} className={sel}>
+            {months.map((m) => <option key={m} value={m}>{fmtMonth(m)}</option>)}
+          </select>
+          <label htmlFor="to" className="text-ds-text-subtle">to</label>
+          <select id="to" name="to" defaultValue={to} className={sel}>
+            {months.map((m) => <option key={m} value={m}>{fmtMonth(m)}</option>)}
+          </select>
+        </>
+      )}
       <button className="ds-focus h-8 rounded-ds-medium bg-ds-background-neutral px-3 font-medium text-ds-text-subtle hover:bg-ds-background-neutral-hovered">Show</button>
+      {period && (
+        <a href={`?${new URLSearchParams({ ...extra, ...(scope.params.run ? { run: scope.params.run } : {}) })}`}
+          className="ds-focus h-8 rounded-ds-medium px-2 leading-8 text-ds-link hover:underline">All months</a>
+      )}
     </form>
   );
 }
 
-export function RunLine({ run }: { run: Run }) {
+/** What the page covers: the run, and the months picked if not all. */
+export function RunLine({ run, period }: { run: Run; period?: Period }) {
   return (
     <>
-      Flipkart orders {fmtPeriod(run.order_period_from, run.order_period_to)} · run {run.id}, {fmtDateTime(run.run_at)}
+      Flipkart orders {period ? <b className="font-semibold text-ds-text">{fmtMonthRange(period.from, period.to)}</b> : fmtPeriod(run.order_period_from, run.order_period_to)}
+      {period && <> (of {fmtPeriod(run.order_period_from, run.order_period_to)})</>} · run {run.id}, {fmtDateTime(run.run_at)}
     </>
+  );
+}
+
+/** Shown when a month filter hides gap items on orders older than the run. */
+export function EarlierOrdersNote({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <p className="mb-4 rounded-ds-medium bg-ds-background-neutral px-3 py-2 text-ds-text-subtle">
+      {fmtNum(count)} gap items are returns on orders placed before this run&apos;s period. They count only when all months are shown.
+    </p>
   );
 }

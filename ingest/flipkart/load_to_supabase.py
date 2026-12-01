@@ -49,6 +49,26 @@ class Rest:
                       'resolution=merge-duplicates,return=minimal')
         print(f'{table}: {len(rows)} rows')
 
+# Default owners per Ops task (latest Ops sheet, ops.py OWN); T07/T12/T17 are watch-only
+OWNER = {**{k: 'Anant' for k in ['T01','T11','T15']}, **{k: 'Rajkumar' for k in ['T02','T03','T04','T08','T19']},
+         **{k: 'Kannan / Ram' for k in ['T05','T06','T13','T14','T16','T20']}, **{k: 'Pooja' for k in ['T09','T10','T18','T21']},
+         **{k: 'No action needed' for k in ['T07','T12','T17']}}
+
+def task_code(g, r):
+    """Same split of gap tabs into Ops tasks T01-T20 as ops.py."""
+    fixed = {'G1': 'T09', 'G2': 'T10', 'G3': 'T01', 'G5': 'T11', 'G6': 'T12', 'G7': 'T13'}
+    if g in fixed: return fixed[g]
+    if g == 'G4':
+        oa = str(getattr(r, 'ops_action', '') or '')
+        for k, c in [('never picked up','T02'), ('delivered back to origin','T03'), ('>30 days','T04'), ('marked lost','T05'),
+                     ('delivered to customer','T06'), ('in transit: watch','T07'), ('Not found in Unicommerce','T08')]:
+            if k in oa: return c
+        return None
+    t = str(getattr(r, 'recon_tag', '') or '')[:3]
+    if g == 'G8': return {'F50':'T14','F33':'T15','F51':'T16','F60':'T17','F11':'T18'}.get(t)
+    if g == 'G9': return 'T20' if t in ('F90','F91') else 'T19'
+    return None
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--m1', required=True); ap.add_argument('--fulfil-a', required=True)
@@ -102,7 +122,7 @@ def main():
             oi = getattr(r, 'order_item_id', None); rid = getattr(r, 'return_id', None) if 'return_id' in d else None
             if g in ('G1','G2','G7','G8','G9') and oi: gaps.setdefault(str(oi), g)
             tasks.append(dict(channel='flipkart', gap_tab=g, order_item_id=clean(oi), return_id=clean(rid) if g in ('G3','G4','G5','G6') else None,
-                team=r.team, location=clean(r.location), what_to_check=clean(r.what_to_check), what_to_confirm=clean(r.what_to_confirm),
+                team=r.team, owner_name=OWNER.get(task_code(g, r)), location=clean(r.location), what_to_check=clean(r.what_to_check), what_to_confirm=clean(r.what_to_confirm),
                 first_seen_run_id=run, last_seen_run_id=run))
     # keep teams' own updates: insert new tasks, only refresh last_seen on existing ones
     api.upsert('recon_tasks', tasks, 'channel,gap_tab,order_item_id,return_id')

@@ -101,7 +101,7 @@ def main():
         delivery_time=ts(r.uc_delivery_time), return_date=ts(r.uc_return_date), source_file_id=sf) for r in u.itertuples()], 'sale_order_item_code')
 
     sl = []
-    for r in m[m.evidence_neft_utr.notna()].itertuples():
+    for r in m[m.evidence_amounts.fillna('').str.strip().ne('')].itertuples():   # items with no ledger transaction get no lines
         parts = [str(getattr(r, c)).split(' ; ') for c in ['evidence_neft_utr','evidence_payment_dates','evidence_amounts','evidence_reasons','evidence_txn_status']]
         for i, (utr, d, amt, rs, st) in enumerate(zip(*parts), 1):
             sl.append(dict(channel='flipkart', order_item_id=str(r.order_item_id), txn_no=i, amount=num(amt),

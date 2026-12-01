@@ -1,0 +1,123 @@
+// The control tower roadmap shown on /roadmap. Update a step's status here as work lands.
+// done = shipped, doing = in progress (counts as half), todo = not started.
+
+export type StepStatus = "done" | "doing" | "todo";
+export type Step = { label: string; status: StepStatus };
+export type Phase = {
+  n: number;
+  title: string;
+  /** What goes live, in one line. */
+  outcome: string;
+  who: string;
+  /** What has to exist before this phase can start. */
+  needs?: string;
+  steps: Step[];
+};
+
+export const ROADMAP_UPDATED = "2026-12-02";
+
+export const PHASES: Phase[] = [
+  {
+    n: 1, title: "Recon status", outcome: "Flipkart reconciliation status and progress, for the whole team", who: "Whole team",
+    steps: [
+      { label: "Flipkart Sep–Oct recon built and verified", status: "done" },
+      { label: "Recon loaded into the database", status: "done" },
+      { label: "App live with sign-in", status: "done" },
+      { label: "Overview, payouts and gaps screens", status: "done" },
+      { label: "Order lookup and run history", status: "done" },
+      { label: "Month selector", status: "done" },
+      { label: "Team sign-in with temporary passwords", status: "done" },
+      { label: "Whole team onboarded", status: "doing" },
+      { label: "Weekly Monday run loads automatically", status: "todo" },
+      { label: "Roles: admin, finance, ops", status: "todo" },
+      { label: "Google sign-in", status: "todo" },
+    ],
+  },
+  {
+    n: 2, title: "Team workflow", outcome: "Owners update their gap checks in the app instead of the Google Sheet", who: "Ops owners, finance",
+    needs: "Task status carried over between weekly runs",
+    steps: [
+      { label: "Task status carried over between runs", status: "todo" },
+      { label: "Tasks by owner screen", status: "todo" },
+      { label: "Owners update status and findings in the app", status: "todo" },
+      { label: "Evidence upload on each task", status: "todo" },
+      { label: "Claims tracker with deadlines", status: "todo" },
+      { label: "Week-on-week change per run", status: "todo" },
+      { label: "Slack summary that links into the app", status: "todo" },
+    ],
+  },
+  {
+    n: 3, title: "All channels", outcome: "Amazon and RetailEZ reconciled, receivables by marketplace", who: "Finance",
+    needs: "Amazon and RetailEZ report parsers",
+    steps: [
+      { label: "Amazon self-ship parser", status: "todo" },
+      { label: "Amazon reconciliation", status: "todo" },
+      { label: "RetailEZ parser", status: "todo" },
+      { label: "RetailEZ 45-day dues", status: "todo" },
+      { label: "Event discount share", status: "todo" },
+      { label: "Receivables ageing by marketplace", status: "todo" },
+    ],
+  },
+  {
+    n: 4, title: "Data health", outcome: "Every feed checked on a schedule, with a daily alert", who: "Harsha, finance",
+    needs: "Scheduled data pulls",
+    steps: [
+      { label: "Scheduled pulls for each source", status: "todo" },
+      { label: "Feed load log: what loaded and when", status: "todo" },
+      { label: "Row-count checks", status: "todo" },
+      { label: "Format-change warnings", status: "todo" },
+      { label: "Daily 10 AM alert", status: "todo" },
+    ],
+  },
+  {
+    n: 5, title: "Cash", outcome: "8-week cash forecast and supplier payables", who: "Founders, finance",
+    needs: "Courier bills and transfer prices read from email",
+    steps: [
+      { label: "Courier bill parsing", status: "todo" },
+      { label: "Prime Comfort transfer price parsing", status: "todo" },
+      { label: "Payables view", status: "todo" },
+      { label: "8-week cash forecast", status: "todo" },
+    ],
+  },
+  {
+    n: 6, title: "Margin", outcome: "Contribution margin per order, SKU and channel", who: "Founders, category",
+    needs: "SKU cost sheet",
+    steps: [
+      { label: "SKU cost sheet", status: "todo" },
+      { label: "Contribution margin per order", status: "todo" },
+      { label: "Margin by SKU and channel", status: "todo" },
+      { label: "Logistics cost vs rate card", status: "todo" },
+      { label: "RTO cost", status: "todo" },
+    ],
+  },
+  {
+    n: 7, title: "P&L and control", outcome: "Monthly P&L, founders' summary and compliance in one place", who: "Founders, business head",
+    needs: "Phases 3 to 6, Odoo access",
+    steps: [
+      { label: "Monthly P&L", status: "todo" },
+      { label: "Monday founders' summary", status: "todo" },
+      { label: "Compliance calendar", status: "todo" },
+      { label: "Returns per unit and rupee", status: "todo" },
+      { label: "Inventory ageing", status: "todo" },
+      { label: "Net realisation", status: "todo" },
+      { label: "Ads ROI", status: "todo" },
+      { label: "Odoo sync", status: "todo" },
+    ],
+  },
+];
+
+export const NEXT_AFTER = "Packaged as an Intellsys template for other e-commerce ventures";
+
+const WEIGHT: Record<StepStatus, number> = { done: 1, doing: 0.5, todo: 0 };
+export const progress = (steps: Step[]) => (steps.length ? steps.reduce((s, x) => s + WEIGHT[x.status], 0) / steps.length : 0);
+export type PhaseState = "done" | "active" | "next" | "planned";
+/** Done when every step is done; the first unfinished phase is active, the one after it is next. */
+export function phaseStates(phases: Phase[]): PhaseState[] {
+  let seenActive = false, seenNext = false;
+  return phases.map((p) => {
+    if (p.steps.every((s) => s.status === "done")) return "done";
+    if (!seenActive) { seenActive = true; return "active"; }
+    if (!seenNext) { seenNext = true; return "next"; }
+    return "planned";
+  });
+}

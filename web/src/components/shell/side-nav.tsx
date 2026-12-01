@@ -83,7 +83,7 @@ export function ModuleNav({ apps = APPS, variant }: { apps?: NavApp[]; variant: 
   return (
     <nav aria-label={app.label} className="sh-module-sidebar hidden w-56 shrink-0 flex-col border-r border-ds-border bg-ds-surface p-2 lg:flex">
       <p className="ds-heading-xxsmall px-2 pt-2 pb-2 text-ds-text-subtlest uppercase">{app.label}</p>
-      <p className="px-2 pb-2 text-xs text-ds-text-subtlest">Flipkart</p>
+      {app.id === "recon" && <p className="px-2 pb-2 text-xs text-ds-text-subtlest">Flipkart</p>}
       <ul className="space-y-0.5">
         {app.items.map((i) => {
           const on = isActive(pathname, i.href, hrefs);

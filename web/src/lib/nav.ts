@@ -3,7 +3,7 @@
 
 export type IconName =
   | "recon" | "receivables" | "cash" | "margin" | "pnl" | "compliance" | "health"
-  | "overview" | "payouts" | "gaps" | "lookup" | "runs";
+  | "overview" | "payouts" | "gaps" | "lookup" | "runs" | "roadmap";
 
 export type NavItem = { label: string; href: string; icon: IconName; soon?: boolean };
 export type NavApp = {
@@ -31,6 +31,14 @@ export const APPS: NavApp[] = [
       { label: "Order lookup", href: "/recon/orders", icon: "lookup" },
       { label: "Run history", href: "/recon/runs", icon: "runs" },
     ],
+  },
+  {
+    id: "roadmap",
+    label: "Roadmap",
+    icon: "roadmap",
+    href: "/roadmap",
+    match: ["/roadmap"],
+    items: [{ label: "Roadmap", href: "/roadmap", icon: "roadmap" }],
   },
   { id: "receivables", label: "Receivables", icon: "receivables", href: "/receivables", match: ["/receivables"], soon: true, items: [] },
   { id: "cash", label: "Cash forecast", icon: "cash", href: "/cash", match: ["/cash"], soon: true, items: [] },

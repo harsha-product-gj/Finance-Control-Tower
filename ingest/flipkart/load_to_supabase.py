@@ -8,7 +8,7 @@ Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 Usage: python3 load_to_supabase.py --m1 m1.pkl --fulfil-a A.xlsx --returns r1.xlsx r2.xlsx \
           --from 2026-09-01 --to 2026-10-31 [--dry-run]
 """
-import argparse, json, os, sys, math, urllib.request
+import argparse, json, os, sys, math, urllib.request, urllib.error
 import pandas as pd
 
 def clean(v):
@@ -17,6 +17,10 @@ def clean(v):
     if isinstance(v, pd.Timestamp): return v.isoformat()
     if pd.isna(v) if not isinstance(v, (list, dict)) else False: return None
     return v
+
+def blank(v):
+    v = str(v).strip()
+    return None if v in ('', 'nan', 'NaT', 'None') else v
 
 def ts(v):
     t = pd.to_datetime(v, errors='coerce')
@@ -41,13 +45,36 @@ class Rest:
               data=json.dumps(rows).encode() if rows is not None else None,
               headers={'apikey': self.key, 'Authorization': f'Bearer {self.key}',
                        'Content-Type': 'application/json', 'Prefer': prefer})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            b = r.read(); return json.loads(b) if b else []
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                b = r.read(); return json.loads(b) if b else []
+        except urllib.error.HTTPError as e:
+            sys.exit(f'{method} {table} failed: HTTP {e.code} {e.read().decode()[:500]}')
     def upsert(self, table, rows, on_conflict, chunk=1000):
         for i in range(0, len(rows), chunk):
             self.call('POST', table, rows[i:i+chunk], f'?on_conflict={on_conflict}',
                       'resolution=merge-duplicates,return=minimal')
         print(f'{table}: {len(rows)} rows')
+
+# Default owners per Ops task (latest Ops sheet, ops.py OWN); T07/T12/T17 are watch-only
+OWNER = {**{k: 'Anant' for k in ['T01','T11','T15']}, **{k: 'Rajkumar' for k in ['T02','T03','T04','T08','T19']},
+         **{k: 'Kannan / Ram' for k in ['T05','T06','T13','T14','T16','T20']}, **{k: 'Pooja' for k in ['T09','T10','T18','T21']},
+         **{k: 'No action needed' for k in ['T07','T12','T17']}}
+
+def task_code(g, r):
+    """Same split of gap tabs into Ops tasks T01-T20 as ops.py."""
+    fixed = {'G1': 'T09', 'G2': 'T10', 'G3': 'T01', 'G5': 'T11', 'G6': 'T12', 'G7': 'T13'}
+    if g in fixed: return fixed[g]
+    if g == 'G4':
+        oa = str(getattr(r, 'ops_action', '') or '')
+        for k, c in [('never picked up','T02'), ('delivered back to origin','T03'), ('>30 days','T04'), ('marked lost','T05'),
+                     ('delivered to customer','T06'), ('in transit: watch','T07'), ('Not found in Unicommerce','T08')]:
+            if k in oa: return c
+        return None
+    t = str(getattr(r, 'recon_tag', '') or '')[:3]
+    if g == 'G8': return {'F50':'T14','F33':'T15','F51':'T16','F60':'T17','F11':'T18'}.get(t)
+    if g == 'G9': return 'T20' if t in ('F90','F91') else 'T19'
+    return None
 
 def main():
     ap = argparse.ArgumentParser()
@@ -74,12 +101,12 @@ def main():
         delivery_time=ts(r.uc_delivery_time), return_date=ts(r.uc_return_date), source_file_id=sf) for r in u.itertuples()], 'sale_order_item_code')
 
     sl = []
-    for r in m[m.evidence_neft_utr.notna()].itertuples():
+    for r in m[m.evidence_amounts.fillna('').str.strip().ne('')].itertuples():   # items with no ledger transaction get no lines
         parts = [str(getattr(r, c)).split(' ; ') for c in ['evidence_neft_utr','evidence_payment_dates','evidence_amounts','evidence_reasons','evidence_txn_status']]
         for i, (utr, d, amt, rs, st) in enumerate(zip(*parts), 1):
             sl.append(dict(channel='flipkart', order_item_id=str(r.order_item_id), txn_no=i, amount=num(amt),
-                reason=None if rs == 'nan' else rs, txn_status=None if st == 'nan' else st, payment_date=None if d == 'nan' else d[:10],
-                neft_utr=None if utr == 'nan' else utr, source_file_id=sf))
+                reason=blank(rs), txn_status=blank(st), payment_date=(blank(d) or '')[:10] or None,
+                neft_utr=blank(utr), source_file_id=sf))
     api.upsert('recon_settlement_lines', sl, 'channel,order_item_id,txn_no,neft_utr')
 
     if a.returns:
@@ -102,7 +129,7 @@ def main():
             oi = getattr(r, 'order_item_id', None); rid = getattr(r, 'return_id', None) if 'return_id' in d else None
             if g in ('G1','G2','G7','G8','G9') and oi: gaps.setdefault(str(oi), g)
             tasks.append(dict(channel='flipkart', gap_tab=g, order_item_id=clean(oi), return_id=clean(rid) if g in ('G3','G4','G5','G6') else None,
-                team=r.team, location=clean(r.location), what_to_check=clean(r.what_to_check), what_to_confirm=clean(r.what_to_confirm),
+                team=r.team, owner_name=OWNER.get(task_code(g, r)), location=clean(r.location), what_to_check=clean(r.what_to_check), what_to_confirm=clean(r.what_to_confirm),
                 first_seen_run_id=run, last_seen_run_id=run))
     # keep teams' own updates: insert new tasks, only refresh last_seen on existing ones
     api.upsert('recon_tasks', tasks, 'channel,gap_tab,order_item_id,return_id')

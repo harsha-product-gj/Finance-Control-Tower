@@ -3,7 +3,7 @@
 
 export type IconName =
   | "recon" | "receivables" | "cash" | "margin" | "pnl" | "compliance" | "health"
-  | "overview" | "payouts" | "gaps" | "lookup" | "runs" | "roadmap";
+  | "overview" | "payouts" | "gaps" | "lookup" | "runs" | "roadmap" | "downloads" | "folder";
 
 export type NavItem = { label: string; href: string; icon: IconName; soon?: boolean };
 export type NavApp = {
@@ -30,6 +30,23 @@ export const APPS: NavApp[] = [
       { label: "Gaps", href: "/recon/gaps", icon: "gaps" },
       { label: "Order lookup", href: "/recon/orders", icon: "lookup" },
       { label: "Run history", href: "/recon/runs", icon: "runs" },
+    ],
+  },
+  {
+    id: "downloads",
+    label: "Downloads",
+    icon: "downloads",
+    href: "/downloads",
+    match: ["/downloads"],
+    items: [
+      { label: "All folders", href: "/downloads", icon: "downloads" },
+      { label: "Reconciliation", href: "/downloads/recon", icon: "folder" },
+      { label: "Team tasks", href: "/downloads/tasks", icon: "folder" },
+      { label: "Receivables", href: "/downloads/receivables", icon: "folder" },
+      { label: "Cash", href: "/downloads/cash", icon: "folder" },
+      { label: "Margin", href: "/downloads/margin", icon: "folder" },
+      { label: "P&L", href: "/downloads/pnl", icon: "folder" },
+      { label: "CA pack", href: "/downloads/ca", icon: "folder" },
     ],
   },
   {

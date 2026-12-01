@@ -21,16 +21,12 @@ export const PHASES: Phase[] = [
     n: 1, title: "Recon status", outcome: "Flipkart reconciliation status and progress, for the whole team", who: "Whole team",
     steps: [
       { label: "Flipkart Sep–Oct recon built and verified", status: "done" },
+      { label: "November recon completed and added", status: "done" },
       { label: "Recon loaded into the database", status: "done" },
-      { label: "App live with sign-in", status: "done" },
-      { label: "Overview, payouts and gaps screens", status: "done" },
-      { label: "Order lookup and run history", status: "done" },
-      { label: "Month selector", status: "done" },
-      { label: "Team sign-in with temporary passwords", status: "done" },
-      { label: "Whole team onboarded", status: "doing" },
-      { label: "Weekly Monday run loads automatically", status: "todo" },
-      { label: "Roles: admin, finance, ops", status: "todo" },
-      { label: "Google sign-in", status: "todo" },
+      { label: "Status app live: overview, payouts, gaps, order lookup", status: "done" },
+      { label: "Downloads: recon workings in Excel", status: "doing" },
+      { label: "Roles: admin, leadership, finance, ops, CA", status: "doing" },
+      { label: "Every Monday: exports pulled, recon run and loaded automatically", status: "doing" },
     ],
   },
   {
@@ -44,6 +40,7 @@ export const PHASES: Phase[] = [
       { label: "Claims tracker with deadlines", status: "todo" },
       { label: "Week-on-week change per run", status: "todo" },
       { label: "Slack summary that links into the app", status: "todo" },
+      { label: "Owner task sheet in Downloads", status: "todo" },
     ],
   },
   {
@@ -56,6 +53,7 @@ export const PHASES: Phase[] = [
       { label: "RetailEZ 45-day dues", status: "todo" },
       { label: "Event discount share", status: "todo" },
       { label: "Receivables ageing by marketplace", status: "todo" },
+      { label: "Amazon and RetailEZ workings in Downloads", status: "todo" },
     ],
   },
   {
@@ -64,8 +62,7 @@ export const PHASES: Phase[] = [
     steps: [
       { label: "Scheduled pulls for each source", status: "todo" },
       { label: "Feed load log: what loaded and when", status: "todo" },
-      { label: "Row-count checks", status: "todo" },
-      { label: "Format-change warnings", status: "todo" },
+      { label: "Row-count and format-change checks", status: "todo" },
       { label: "Daily 10 AM alert", status: "todo" },
     ],
   },
@@ -77,6 +74,7 @@ export const PHASES: Phase[] = [
       { label: "Prime Comfort transfer price parsing", status: "todo" },
       { label: "Payables view", status: "todo" },
       { label: "8-week cash forecast", status: "todo" },
+      { label: "Cash forecast workings in Downloads", status: "todo" },
     ],
   },
   {
@@ -88,6 +86,7 @@ export const PHASES: Phase[] = [
       { label: "Margin by SKU and channel", status: "todo" },
       { label: "Logistics cost vs rate card", status: "todo" },
       { label: "RTO cost", status: "todo" },
+      { label: "Margin workings in Downloads", status: "todo" },
     ],
   },
   {
@@ -102,6 +101,7 @@ export const PHASES: Phase[] = [
       { label: "Net realisation", status: "todo" },
       { label: "Ads ROI", status: "todo" },
       { label: "Odoo sync", status: "todo" },
+      { label: "CA pack: GST, TDS/TCS and books in CA formats", status: "todo" },
     ],
   },
 ];

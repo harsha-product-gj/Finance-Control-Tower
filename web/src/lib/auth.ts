@@ -2,10 +2,11 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createAuthClient } from "@/lib/supabase/server";
+import { toRole, type Role } from "@/lib/roles";
 
-// Phase 1: every signed-in user sees everything. Roles (admin, finance, ops) come later.
+// Roles live in app_metadata.role (see lib/roles.ts). Downloads checks them per folder; other screens are open to every signed-in user.
 /** mustReset: signed in with a temporary password and must pick their own before using the app. */
-export type CurrentUser = { id: string; email: string; fullName: string; mustReset: boolean };
+export type CurrentUser = { id: string; email: string; fullName: string; mustReset: boolean; role: Role };
 
 /** The signed-in user, or null. Cached per request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -14,7 +15,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const u = data.user;
   if (!u?.email) return null;
   const name = (u.user_metadata?.full_name as string | undefined)?.trim();
-  return { id: u.id, email: u.email, fullName: name || u.email.split("@")[0]!, mustReset: u.app_metadata?.must_reset === true };
+  return { id: u.id, email: u.email, fullName: name || u.email.split("@")[0]!, mustReset: u.app_metadata?.must_reset === true, role: toRole(u.app_metadata?.role) };
 });
 
 /** Signed-in user; anyone still on a temporary password is sent to /welcome first. */

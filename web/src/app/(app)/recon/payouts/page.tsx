@@ -1,17 +1,18 @@
 import { requireUser } from "@/lib/auth";
-import { pickRun, summarizeRun } from "@/lib/recon/queries";
+import { resolveScope, summarizeRun } from "@/lib/recon/queries";
 import { PAYOUT_GROUPS, RECON_GROUPS, tagCode, tagLabel } from "@/lib/recon/tags";
 import { fmtMoney, fmtMoneyShort, fmtNum } from "@/lib/format";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
-import { KpiRow, KpiTile, RunLine, RunPicker } from "@/components/recon";
+import { KpiRow, KpiTile, RunLine, ScopePicker } from "@/components/recon";
 import { redirect } from "next/navigation";
 
 export default async function PayoutsPage({ searchParams }: PageProps<"/recon/payouts">) {
   await requireUser();
   const sp = await searchParams;
-  const { runs, run } = await pickRun(typeof sp.run === "string" ? sp.run : undefined);
-  if (!run) redirect("/recon");
-  const s = await summarizeRun(run.id);
+  const scope = await resolveScope(sp);
+  if (!scope) redirect("/recon");
+  const { run, period } = scope;
+  const s = await summarizeRun(run.id, period);
   const pMeta = Object.fromEntries(PAYOUT_GROUPS.map((g) => [g.id, g]));
   const rMeta = Object.fromEntries(RECON_GROUPS.map((g) => [g.id, g]));
 
@@ -19,8 +20,8 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/recon/pa
     <>
       <PageHeader
         title="Payouts and status tags"
-        description={<RunLine run={run} />}
-        actions={runs.length > 1 ? <RunPicker runs={runs} current={run} /> : undefined}
+        description={<RunLine run={run} period={period} />}
+        actions={<ScopePicker scope={scope} />}
       />
 
       <KpiRow>

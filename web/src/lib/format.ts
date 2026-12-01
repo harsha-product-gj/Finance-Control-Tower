@@ -40,3 +40,16 @@ export function fmtPeriod(from?: string | null, to?: string | null) {
   const a = ist(from);
   return `${a.d} ${a.m}${from.slice(0, 4) === to.slice(0, 4) ? "" : ` ${a.y}`} – ${fmtDate(to)}`;
 }
+
+/** "2026-09" → "Sep 2026" */
+export function fmtMonth(m: string) {
+  const [y, mm] = m.split("-");
+  return `${MONTHS[Number(mm) - 1] ?? mm} ${y}`;
+}
+
+/** "Sep 2026", "Sep – Oct 2026", "Dec 2026 – Jan 2027" */
+export function fmtMonthRange(from: string, to: string) {
+  if (from === to) return fmtMonth(from);
+  const [a] = fmtMonth(from).split(" ");
+  return from.slice(0, 4) === to.slice(0, 4) ? `${a} – ${fmtMonth(to)}` : `${fmtMonth(from)} – ${fmtMonth(to)}`;
+}

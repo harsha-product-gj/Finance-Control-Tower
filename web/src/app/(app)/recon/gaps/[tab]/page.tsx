@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { GAP_PAGE_SIZE, listGapItems, pickRun } from "@/lib/recon/queries";
+import { GAP_PAGE_SIZE, listGapItems, resolveScope } from "@/lib/recon/queries";
 import { GAP_TABS, tagCode, tagLabel, VALIDATED } from "@/lib/recon/tags";
 import { fmtDate, fmtMoney, fmtNum } from "@/lib/format";
 import { Badge, buttonClass, Card, Empty, EmptyState, PageHeader } from "@/components/ui";
-import { RunLine } from "@/components/recon";
+import { RunLine, ScopePicker } from "@/components/recon";
 
 export default async function GapDetail({ params, searchParams }: PageProps<"/recon/gaps/[tab]">) {
   await requireUser();
@@ -16,27 +16,28 @@ export default async function GapDetail({ params, searchParams }: PageProps<"/re
   if (!meta) notFound();
   const sp = await searchParams;
   const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
-  const { runs, run } = await pickRun(str("run") || undefined);
-  if (!run) redirect("/recon");
+  const scope = await resolveScope(sp);
+  if (!scope) redirect("/recon");
+  const { run, period, params: keep, qs } = scope;
   const page = Math.max(1, Number(str("page")) || 1);
   const q = str("q").trim();
-  const { rows, total } = await listGapItems(run.id, tab, page, q);
+  const { rows, total } = await listGapItems(run.id, tab, page, q, period);
   const pages = Math.max(1, Math.ceil(total / GAP_PAGE_SIZE));
-  const base = new URLSearchParams(Object.entries({ run: runs[0]?.id === run.id ? "" : String(run.id), q }).filter(([, v]) => v)).toString();
+  const base = new URLSearchParams({ ...keep, ...(q ? { q } : {}) }).toString();
   const href = (p: number) => `/recon/gaps/${tab}?${base}${base ? "&" : ""}page=${p}`;
 
   return (
     <>
-      <Link href={`/recon/gaps${runs[0]?.id === run.id ? "" : `?run=${run.id}`}`} className="mb-2 inline-flex items-center gap-1 text-ds-link hover:underline">
+      <Link href={`/recon/gaps${qs}`} className="mb-2 inline-flex items-center gap-1 text-ds-link hover:underline">
         <ChevronLeft size={16} aria-hidden /> All gaps
       </Link>
-      <PageHeader title={<><span className="text-ds-text-subtlest">{tab}</span> {meta.name}</>} description={<>{meta.what} <span className="text-ds-text-subtlest">· <RunLine run={run} /></span></>} />
+      <PageHeader title={<><span className="text-ds-text-subtlest">{tab}</span> {meta.name}</>} description={<>{meta.what} <span className="text-ds-text-subtlest">· <RunLine run={run} period={period} /></span></>} actions={<ScopePicker scope={scope} />} />
 
       <form method="get" className="mb-3 flex flex-wrap items-center gap-2">
-        {runs[0]?.id !== run.id && <input type="hidden" name="run" value={run.id} />}
+        {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <input name="q" defaultValue={q} placeholder="Order item ID or return ID" className="ds-input h-8 w-64" />
         <button className={buttonClass("default")}>Search</button>
-        {q && <Link href={`/recon/gaps/${tab}`} className={buttonClass("subtle")}>Clear</Link>}
+        {q && <Link href={`/recon/gaps/${tab}${qs}`} className={buttonClass("subtle")}>Clear</Link>}
         <span className="ml-auto text-ds-text-subtle">{fmtNum(total)} item{total === 1 ? "" : "s"} · team: {meta.team}</span>
       </form>
 

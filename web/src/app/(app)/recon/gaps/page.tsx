@@ -1,25 +1,26 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { pickRun, summarizeRun } from "@/lib/recon/queries";
+import { resolveScope, summarizeRun } from "@/lib/recon/queries";
 import { GAP_TABS } from "@/lib/recon/tags";
 import { fmtMoneyShort, fmtNum } from "@/lib/format";
 import { Badge, PageHeader } from "@/components/ui";
-import { KpiRow, KpiTile, Meter, RunLine, RunPicker } from "@/components/recon";
+import { KpiRow, KpiTile, EarlierOrdersNote, Meter, RunLine, ScopePicker } from "@/components/recon";
 
 const PRIORITY_TONE = { High: "danger", Medium: "warning", Low: "neutral" } as const;
 
 export default async function GapsPage({ searchParams }: PageProps<"/recon/gaps">) {
   await requireUser();
   const sp = await searchParams;
-  const { runs, run } = await pickRun(typeof sp.run === "string" ? sp.run : undefined);
-  if (!run) redirect("/recon");
-  const s = await summarizeRun(run.id);
-  const runQs = runs[0]?.id === run.id ? "" : `?run=${run.id}`;
+  const scope = await resolveScope(sp);
+  if (!scope) redirect("/recon");
+  const { run, period, qs: runQs } = scope;
+  const s = await summarizeRun(run.id, period);
 
   return (
     <>
-      <PageHeader title="Gaps" description={<RunLine run={run} />} actions={runs.length > 1 ? <RunPicker runs={runs} current={run} /> : undefined} />
+      <PageHeader title="Gaps" description={<RunLine run={run} period={period} />} actions={<ScopePicker scope={scope} />} />
+      <EarlierOrdersNote count={s.earlierOrderGaps} />
       <KpiRow>
         <KpiTile label="Open gap items" value={fmtNum(s.gapTasks)} note={`${fmtMoneyShort(s.gapValue)} order value`} />
         <KpiTile label="High-priority gap value" value={fmtMoneyShort(s.highPriorityValue)} note="G1–G5 and G7" />

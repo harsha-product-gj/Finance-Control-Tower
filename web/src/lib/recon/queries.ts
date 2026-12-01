@@ -107,6 +107,66 @@ export async function pickRun(param?: string) {
   return { runs, run };
 }
 
+// ---------------------------------------------------------------- month filter
+
+/** Order month ("2026-09") of every Flipkart order item. Reloaded every 10 minutes. */
+const MONTH_TTL = 10 * 60_000;
+let monthCache: { at: number; map: Promise<Map<string, string>> } | null = null;
+export function getItemMonths() {
+  if (!monthCache || Date.now() - monthCache.at > MONTH_TTL) {
+    const map = fetchAll<{ order_item_id: string; order_date: string | null }>((from, to, count) =>
+      db().from("recon_marketplace_order_items")
+        .select("order_item_id, order_date", count ? { count: "exact" } : undefined)
+        .order("order_item_id").range(from, to),
+    ).then((rows) => new Map(rows.filter((r) => r.order_date).map((r) => [r.order_item_id, r.order_date!.slice(0, 7)])));
+    map.catch(() => (monthCache = null));
+    monthCache = { at: Date.now(), map };
+  }
+  return monthCache.map;
+}
+
+/** Months picked in ?from=&to= ("2026-09"). Null means all months. */
+export type Period = { from: string; to: string } | null;
+
+export type Scope = {
+  runs: Run[];
+  run: Run;
+  /** Order months that have items in this run, oldest first. */
+  months: string[];
+  period: Period;
+  /** Query string that keeps the run and months on links: "" or "?run=4&from=2026-10&to=2026-10". */
+  qs: string;
+  /** Same values as plain params, for hidden inputs. */
+  params: Record<string, string>;
+};
+
+const MONTH_RE = /^\d{4}-\d{2}$/;
+
+/** Run and month range asked for in the URL, checked against what the run holds. */
+export async function resolveScope(sp: Record<string, string | string[] | undefined>): Promise<Scope | null> {
+  const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
+  const { runs, run } = await pickRun(str("run") || undefined);
+  if (!run) return null;
+  const [rows, monthOf] = await Promise.all([getRunResults(run.id), getItemMonths()]);
+  const set = new Set<string>();
+  for (const r of rows) { const m = monthOf.get(r.order_item_id); if (m) set.add(m); }
+  const months = [...set].sort();
+
+  let from = MONTH_RE.test(str("from")) ? str("from") : months[0];
+  let to = MONTH_RE.test(str("to")) ? str("to") : months[months.length - 1];
+  if (from && to && from > to) [from, to] = [to, from];
+  // The full range is the same as "all months", which also keeps returns on earlier orders.
+  const period: Period = from && to && (from !== months[0] || to !== months[months.length - 1]) ? { from, to } : null;
+
+  const params: Record<string, string> = {};
+  if (runs[0]?.id !== run.id) params.run = String(run.id);
+  if (period) { params.from = period.from; params.to = period.to; }
+  const q = new URLSearchParams(params).toString();
+  return { runs, run, months, period, qs: q ? `?${q}` : "", params };
+}
+
+const inPeriod = (period: Period, month: string | undefined) => !period || (!!month && month >= period.from && month <= period.to);
+
 type Bucket = { items: number; value: number; settled: number };
 const bucket = (): Bucket => ({ items: 0, value: 0, settled: 0 });
 const add = (b: Bucket, r: ResultRow) => {
@@ -131,12 +191,17 @@ export type RunSummary = {
   gapValue: number;
   highPriorityValue: number;
   validated: number;
+  /** Gap items left out by the month filter because their order is older than the run (returns on earlier orders). */
+  earlierOrderGaps: number;
 };
 
 /** Every number on the overview, built from one run's results and its gap tasks. */
-export async function summarizeRun(runId: number): Promise<RunSummary> {
-  const [rows, allTasks] = await Promise.all([getRunResults(runId), getTasks()]);
-  const tasks = allTasks.filter((t) => (t.first_seen_run_id ?? 0) <= runId && (t.last_seen_run_id ?? runId) >= runId);
+export async function summarizeRun(runId: number, period: Period = null): Promise<RunSummary> {
+  const [allRows, allTasks, monthOf] = await Promise.all([getRunResults(runId), getTasks(), getItemMonths()]);
+  const runTasks = allTasks.filter((t) => (t.first_seen_run_id ?? 0) <= runId && (t.last_seen_run_id ?? runId) >= runId);
+  const rows = period ? allRows.filter((r) => inPeriod(period, monthOf.get(r.order_item_id))) : allRows;
+  const tasks = period ? runTasks.filter((t) => inPeriod(period, t.order_item_id ? monthOf.get(t.order_item_id) : undefined)) : runTasks;
+  const earlierOrderGaps = period ? runTasks.filter((t) => !t.order_item_id || !monthOf.has(t.order_item_id)).length : 0;
   const byItem = new Map(rows.map((r) => [r.order_item_id, r]));
 
   const total = bucket();
@@ -194,6 +259,7 @@ export async function summarizeRun(runId: number): Promise<RunSummary> {
     gapValue,
     highPriorityValue,
     validated: tasks.filter((t) => VALIDATED.has(t.status)).length,
+    earlierOrderGaps,
   };
 }
 
@@ -219,13 +285,20 @@ export type GapItem = {
 
 export const GAP_PAGE_SIZE = 50;
 
-export async function listGapItems(runId: number, tab: string, page: number, q: string) {
-  let query = db().from("recon_tasks")
-    .select("id, order_item_id, return_id, team, status, owner_name, what_to_check, finding", { count: "exact" })
-    .eq("gap_tab", tab).lte("first_seen_run_id", runId).gte("last_seen_run_id", runId);
-  if (q) query = query.or(`order_item_id.ilike.%${q.replace(/[^A-Za-z0-9-]/g, "")}%,return_id.ilike.%${q.replace(/[^A-Za-z0-9-]/g, "")}%`);
-  const { data, count, error } = await query.order("id").range((page - 1) * GAP_PAGE_SIZE, page * GAP_PAGE_SIZE - 1);
+export async function listGapItems(runId: number, tab: string, page: number, q: string, period: Period = null) {
+  const [allTasks, monthOf] = await Promise.all([getTasks(), getItemMonths()]);
+  const term = q.replace(/[^A-Za-z0-9-]/g, "").toLowerCase();
+  const matching = allTasks
+    .filter((t) => t.gap_tab === tab && (t.first_seen_run_id ?? 0) <= runId && (t.last_seen_run_id ?? runId) >= runId)
+    .filter((t) => inPeriod(period, t.order_item_id ? monthOf.get(t.order_item_id) : undefined))
+    .filter((t) => !term || (t.order_item_id ?? "").toLowerCase().includes(term) || (t.return_id ?? "").toLowerCase().includes(term))
+    .sort((a, b) => a.id - b.id);
+  const pageIds = matching.slice((page - 1) * GAP_PAGE_SIZE, page * GAP_PAGE_SIZE).map((t) => t.id);
+  const { data, error } = pageIds.length
+    ? await db().from("recon_tasks").select("id, order_item_id, return_id, team, status, owner_name, what_to_check, finding").in("id", pageIds).order("id")
+    : { data: [], error: null };
   if (error) throw new Error(error.message);
+  const count = matching.length;
   const tasks = data ?? [];
   const ids = [...new Set(tasks.map((t) => t.order_item_id).filter(Boolean))] as string[];
   const [res, mo] = await Promise.all([

@@ -5,6 +5,7 @@ SleepyHug's finance control tower: marketplace payout and fulfilment reconciliat
 **No business data lives in this repo.** Exports and outputs stay in Google Drive (`SleepyHug/Finance Control Tower`) and in Supabase.
 
 ## Layout
+- `web/` – the team web app (Next.js on Vercel): recon status and progress now, then cash, margin and P&L. See [web/README.md](web/README.md).
 - `supabase/migrations/` – database schema, applied by the linked Supabase project.
 - `ingest/flipkart/` – Flipkart recon pipeline:
   - `config.py` – run settings (order window, as-of date, input/output folders) from env vars; no dates or paths are hard-coded in the steps.

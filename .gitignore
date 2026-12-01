@@ -1,0 +1,10 @@
+# Never commit business data or secrets
+*.xlsx
+*.xls
+*.csv
+*.pkl
+*.parquet
+.env
+.env.*
+__pycache__/
+data/

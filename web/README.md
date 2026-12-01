@@ -20,7 +20,7 @@ Every screen except Order lookup takes `?run=<id>` (default: the latest run with
 
 1. `cd web && npm install`
 2. Copy `.env.example` to `.env.local` and fill in the values from Supabase → Project Settings → API Keys.
-3. `npm run user:create` to create a sign-in (email + password).
+3. `npm run user:create` to create a sign-in (email + password), or `npm run user:invite -- person@company.com "Full Name"` for a one-time invite link that lets the person set their own password at `/welcome`. Send the link yourself: Supabase's built-in mailer only delivers to the Supabase team's own addresses.
 4. `npm run dev` and open http://localhost:3000
 
 ## Deploying on Vercel

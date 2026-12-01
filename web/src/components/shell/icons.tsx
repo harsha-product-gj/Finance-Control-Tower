@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowLeftRight, CalendarCheck, ChartPie, FileSearch, HandCoins, History, LayoutDashboard, Map, ReceiptIndianRupee,
+  Activity, ArrowLeftRight, CalendarCheck, ChartPie, FileSearch, FolderDown, Folder, HandCoins, History, LayoutDashboard, Map, ReceiptIndianRupee,
   TrendingUp, TriangleAlert, Wallet, type LucideProps,
 } from "lucide-react";
 import type { IconName } from "@/lib/nav";
@@ -18,6 +18,8 @@ const MAP: Record<IconName, React.ComponentType<LucideProps>> = {
   lookup: FileSearch,
   runs: History,
   roadmap: Map,
+  downloads: FolderDown,
+  folder: Folder,
 };
 
 export function NavIcon({ name, size = 16 }: { name: IconName; size?: number }) {

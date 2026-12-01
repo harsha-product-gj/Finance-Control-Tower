@@ -21,6 +21,8 @@ Every screen except Order lookup takes `?run=<id>` (default: the latest run with
 1. `cd web && npm install`
 2. Copy `.env.example` to `.env.local` and fill in the values from Supabase → Project Settings → API Keys.
 3. `npm run user:invite -- person@company.com "Full Name"` creates a sign-in with a temporary password and prints it; the app asks the person to set their own password at first sign-in (`/welcome`). Running it again for an existing account issues a new temporary password. `npm run user:create` still makes an account with a password you choose.
+4. `npm run user:role -- person@company.com finance` sets a role: admin, leadership, finance, ops or ca (default ops). Roles decide which Downloads folders a person can open (`src/lib/downloads.ts`).
+5. `npm run downloads:add -- manifest.json` publishes Excel workings to Downloads (private `workings` bucket in Supabase Storage; the manifest format is at the top of `scripts/add-downloads.mts`). Files are handed out only as one-minute signed links after a role check.
 4. `npm run dev` and open http://localhost:3000
 
 ## Deploying on Vercel

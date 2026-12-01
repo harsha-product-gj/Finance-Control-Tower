@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "tokens": "node scripts/gen-tokens.mts",
     "user:create": "node --env-file=.env.local scripts/create-user.mts",
-    "user:invite": "node --env-file=.env.local scripts/invite-user.mts"
+    "user:invite": "node --env-file=.env.local scripts/invite-user.mts",
+    "user:role": "node --env-file=.env.local scripts/set-role.mts",
+    "downloads:add": "node --env-file=.env.local scripts/add-downloads.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -45,7 +45,7 @@ task('T05','Courier marked lost','Logistics, then Finance','High',
  'The courier has marked these parcels as lost (LT-LOST).',
  'Raise a lost-shipment claim with the courier for the value shown, with the AWB and invoice.',
  'Courier claim process / account manager',
- 'Status. "Evidence": claim ID, amount claimed. Finance logs it in T22.',
+ 'Status. "Evidence": claim ID, amount claimed. Finance logs it in T21.',
  g4[oa.str.contains('marked lost')], RET)
 task('T06','Courier delivered, FK RTO','Logistics, then Marketplace','High',
  'The courier says it delivered the parcel to the customer, but Flipkart shows it as returned (RTO) and pays us nothing.',
@@ -145,24 +145,39 @@ NICE={'location':'Location','return_id':'Return ID','order_item_id':'Order Item 
  'value_est':'Value ₹','value_ref':'Value ₹','sh_shipment_status':'Seller Hub pickup status','sh_return_action':'Seller Hub return action','money_out':'Refund / replacement',
  'order_item_status':'Flipkart status','dispatched_date':'Dispatched','uc_pkg_status':'Unicommerce status','fk_amount_settled':'Paid so far ₹','fk_amount_pending':'Pending ₹',
  'sku_mismatch':'Flipkart SKU vs Unicommerce SKU','counterparty':'Claim against','claim_type':'Claim type','awb':'AWB','amount_est':'Amount ₹'}
+SHORT={'T01':'RTO is back with us but still open on Flipkart','T02':'Courier never picked up','T03':'Courier says returned to us',
+ 'T04':'RTO stuck for over 30 days','T05':'Courier marked lost','T06':'Courier says delivered, but Flipkart shows RTO','T07':'RTO in transit (watch only)',
+ 'T08':'RTO missing in Unicommerce','T09':'Delivered, but Flipkart paid zero','T10':'Return cancelled, but Flipkart paid zero',
+ 'T11':'Customer refunded, but the product is not back','T12':'Customer returns on the way (watch only)','T13':'Delivered, but Flipkart not updated',
+ 'T14':'Cancelled on Flipkart, but we shipped it','T15':'RTO is back, but the Flipkart return is still pending','T16':'Flipkart shows delivered, Unicommerce still pending',
+ 'T17':'In transit to customer (watch only)','T18':'Payout not complete','T19':'A different size was shipped','T20':'Missing in Unicommerce, or an extra Flipkart line',
+ 'T21':'Claims register to file with Flipkart and couriers'}
+WATCH=['T07','T12','T17']
+OWN={**{k:'Anant' for k in ['T01','T11','T15']},**{k:'Rajkumar' for k in ['T02','T03','T04','T08','T19']},
+     **{k:'Kannan / Ram' for k in ['T05','T06','T13','T14','T16','T20']},**{k:'Pooja' for k in ['T09','T10','T18','T21']},**{k:'No action needed' for k in WATCH}}
+assert len(OWN)==21
 UPD=['Owner','Status','What you found','Evidence / ticket / claim ID','Updated by','Update date']
-STAT='"Not started,In progress,Done - as expected,Done - issue found,Need help"'
+STAT='"Not started,In progress,Done - as expected,Done - issue found,Need help,No action needed"'
 def vcol(d): return 'value_est' if 'value_est' in d else ('amount_est' if 'amount_est' in d else 'value_ref')
+for t in T:
+    t['prio']='Watch only' if t['code'] in WATCH else t['prio']
+_val=lambda t: num(t['rows'][vcol(t['rows'])]).sum()
+T.sort(key=lambda t:(t['code'] in WATCH,-_val(t),-len(t['rows'])))
 
 wb=openpyxl.Workbook(); H=Font(bold=True,color='FFFFFF'); HF=PatternFill('solid',fgColor='1F3A5F'); UF=PatternFill('solid',fgColor='FFF2CC')
 wrap=Alignment(wrap_text=True,vertical='top')
 how=wb.active; how.title='How to use'
 lines=[('SleepyHug – Flipkart order checks for Ops (orders placed Sep–Oct 2026)',True),('',False),
  ('1. Open the "Task list" tab. Each row is one task: the case in plain English, what to check, where, and what to confirm.',False),
- ('2. Find the tasks for your team (column "Team") and your location. The last column tells you which tab has the orders for that task.',False),
+ ('2. Find the tasks with your name in the "Owner" column. Tasks are listed biggest money first. The "Open this tab" column links to the tab with the orders for that task.',False),
  ('3. Open that tab. Filter by "Location" to see only your warehouse. Each row is one order to check.',False),
  ('4. Fill the yellow columns on every row you check:',False),
- ('   • Owner – pre-filled with the person responsible (Anant: customer returns; Kannan / Ram: fulfilment). Change it to your name if you pick up a row.',False),('   • Status – pick from the list: Not started / In progress / Done - as expected / Done - issue found / Need help',False),
+ ('   • Owner – pre-filled with the person responsible (Anant, Rajkumar, Kannan / Ram, Pooja). Change it to your name if you pick up a row.',False),('   • Status – pick from the list: Not started / In progress / Done - as expected / Done - issue found / Need help',False),
  ('   • What you found – one short line, as the task asks (e.g. "Found, good condition, bin A-12")',False),
  ('   • Evidence / ticket / claim ID – POD file name, Flipkart ticket ID, courier claim ID, inward entry no.',False),
  ('   • Updated by and Update date',False),
  ('5. Do NOT change anything on Seller Hub (acknowledge, cancel, etc.) unless the task says so AND your Ops lead has approved.',True),
- ('6. Start with High priority tasks. Money at stake is shown in "Value ₹".',False),
+ ('6. Start from the top of the Task list (biggest value first). Tasks marked "Watch only" need no action for now.',False),
  ('7. Questions: write "Need help" in Status and explain in "What you found".',False),('',False),
  ('Words used',True),
  ('RTO – Return to Origin: the customer did not take delivery, so the courier brings the parcel back to us.',False),
@@ -174,21 +189,22 @@ for i,(t,b) in enumerate(lines,1):
 how.column_dimensions['A'].width=130
 
 tl=wb.create_sheet('Task list')
-OWN={**{k:'Anant' for k in ['T10','T11','T12']},**{k:'Pooja' for k in ['T18','T21']}}
-hdr=['Task','Team','Priority','The case (what happened)','What to check','Where to check','What to confirm / fill in','Orders','Value ₹','Orders by location','Open this tab']+['Task owner','Due date','Task status']
+hdr=['#','Task ID','Task','Owner','Orders','Value ₹','Priority','Description (what happened)','What to check','Where to check','What to confirm / fill in','Orders by location','Open this tab','Due date','Task status']
 tl.append(hdr)
 for t in T:
     d=t['rows']; loc='; '.join(f'{k}: {v}' for k,v in d.get('location',pd.Series(dtype=str)).fillna('—').value_counts().items()) if 'location' in d else ''
-    tl.append([t['code'],t['team'],t['prio'],t['case'],t['check'],t['where'],t['confirm'],len(d),round(num(d[vcol(d)]).sum()),loc,t['tab'],OWN.get(t['code'],'Kannan / Ram'),'','Not started'])
-W=[7,18,16,55,60,40,45,8,12,40,30,16,12,14]
+    tl.append([tl.max_row,t['code'],SHORT[t['code']],OWN[t['code']],len(d),round(num(d[vcol(d)]).sum()),t['prio'],t['case'],t['check'],t['where'],t['confirm'],loc,t['tab'],'','No action needed' if t['code'] in WATCH else 'Not started'])
+W=[5,8,38,16,8,12,16,60,60,40,45,40,30,12,16]
 for i,w in enumerate(W,1): tl.column_dimensions[get_column_letter(i)].width=w
 for c in tl[1]: c.font=H; c.fill=HF; c.alignment=wrap
 for row in tl.iter_rows(min_row=2):
     for c in row: c.alignment=wrap
-    for c in row[11:]: c.fill=UF
-    tl.cell(row[0].row,11).hyperlink=f"#'{row[10].value}'!A1"; tl.cell(row[0].row,11).font=Font(color='1155CC',underline='single')
-dv=DataValidation(type='list',formula1=STAT,allow_blank=True); tl.add_data_validation(dv); dv.add(f'N2:N{len(T)+1}')
-tl.freeze_panes='B2'; tl.auto_filter.ref=tl.dimensions
+    for c in (row[3],row[13],row[14]): c.fill=UF
+    row[2].font=Font(bold=True)
+    tl.cell(row[0].row,13).hyperlink=f"#'{row[12].value}'!A1"; tl.cell(row[0].row,13).font=Font(color='1155CC',underline='single')
+    tl.cell(row[0].row,6).number_format='#,##0'
+dv=DataValidation(type='list',formula1=STAT,allow_blank=True); tl.add_data_validation(dv); dv.add(f'O2:O{len(T)+1}')
+tl.freeze_panes='D2'; tl.auto_filter.ref=tl.dimensions
 
 for t in T:
     d=t['rows'].copy(); cols=[c for c in t['cols'] if c in d]
@@ -198,12 +214,12 @@ for t in T:
         if c in d: d[c]=num(d[c]).round(0)
     d=d[cols].rename(columns=NICE); d=d.sort_values('Location') if 'Location' in d else d
     ws=wb.create_sheet(t['tab'])
-    ws.append([f"{t['code']} – {t['case']}"]); ws['A1'].font=Font(bold=True); ws['A1'].alignment=Alignment(wrap_text=True,vertical='top')
+    ws.append([f"{t['code']} – {SHORT[t['code']]} (owner: {OWN[t['code']]}). {t['case']}"]); ws['A1'].font=Font(bold=True); ws['A1'].alignment=Alignment(wrap_text=True,vertical='top')
     ws.append([f"Check: {t['check']}   |   Fill in: {t['confirm']}"]); ws['A2'].alignment=Alignment(wrap_text=True,vertical='top')
     ncol=len(d.columns)+len(UPD); ws.merge_cells(start_row=1,start_column=1,end_row=1,end_column=ncol); ws.merge_cells(start_row=2,start_column=1,end_row=2,end_column=ncol)
     ws.row_dimensions[1].height=48; ws.row_dimensions[2].height=78
     ws.append(['Task']+list(d.columns)+UPD)
-    for r in d.itertuples(index=False): ws.append([t['code']]+[None if (isinstance(v,float) and np.isnan(v)) else v for v in r]+[OWN.get(t['code'],'Kannan / Ram'),'Not started','','','',''])
+    for r in d.itertuples(index=False): ws.append([t['code']]+[None if (isinstance(v,float) and np.isnan(v)) else v for v in r]+[OWN[t['code']],'No action needed' if t['code'] in WATCH else 'Not started','','','',''])
     for c in ws[3]: c.font=H; c.fill=HF; c.alignment=wrap
     for i,c in enumerate(ws[3],1):
         L=max([len(str(c.value))]+[len(str(ws.cell(r,i).value or '')) for r in range(4,min(ws.max_row,200)+1)])

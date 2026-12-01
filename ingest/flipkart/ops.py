@@ -174,7 +174,7 @@ for i,(t,b) in enumerate(lines,1):
 how.column_dimensions['A'].width=130
 
 tl=wb.create_sheet('Task list')
-OWN={**{k:'Anant' for k in ['T10','T11','T12']},**{k:'Finance (to assign)' for k in ['T18','T21']}}
+OWN={**{k:'Anant' for k in ['T10','T11','T12']},**{k:'Pooja' for k in ['T18','T21']}}
 hdr=['Task','Team','Priority','The case (what happened)','What to check','Where to check','What to confirm / fill in','Orders','Value ₹','Orders by location','Open this tab']+['Task owner','Due date','Task status']
 tl.append(hdr)
 for t in T:

@@ -157,7 +157,7 @@ lines=[('SleepyHug – Flipkart order checks for Ops (orders placed Sep–Oct 20
  ('2. Find the tasks for your team (column "Team") and your location. The last column tells you which tab has the orders for that task.',False),
  ('3. Open that tab. Filter by "Location" to see only your warehouse. Each row is one order to check.',False),
  ('4. Fill the yellow columns on every row you check:',False),
- ('   • Owner – your name',False),('   • Status – pick from the list: Not started / In progress / Done - as expected / Done - issue found / Need help',False),
+ ('   • Owner – pre-filled with the person responsible (Anant: customer returns; Kannan / Ram: fulfilment). Change it to your name if you pick up a row.',False),('   • Status – pick from the list: Not started / In progress / Done - as expected / Done - issue found / Need help',False),
  ('   • What you found – one short line, as the task asks (e.g. "Found, good condition, bin A-12")',False),
  ('   • Evidence / ticket / claim ID – POD file name, Flipkart ticket ID, courier claim ID, inward entry no.',False),
  ('   • Updated by and Update date',False),
@@ -174,11 +174,12 @@ for i,(t,b) in enumerate(lines,1):
 how.column_dimensions['A'].width=130
 
 tl=wb.create_sheet('Task list')
+OWN={**{k:'Anant' for k in ['T10','T11','T12']},**{k:'Finance (to assign)' for k in ['T18','T21']}}
 hdr=['Task','Team','Priority','The case (what happened)','What to check','Where to check','What to confirm / fill in','Orders','Value ₹','Orders by location','Open this tab']+['Task owner','Due date','Task status']
 tl.append(hdr)
 for t in T:
     d=t['rows']; loc='; '.join(f'{k}: {v}' for k,v in d.get('location',pd.Series(dtype=str)).fillna('—').value_counts().items()) if 'location' in d else ''
-    tl.append([t['code'],t['team'],t['prio'],t['case'],t['check'],t['where'],t['confirm'],len(d),round(num(d[vcol(d)]).sum()),loc,t['tab'],'','','Not started'])
+    tl.append([t['code'],t['team'],t['prio'],t['case'],t['check'],t['where'],t['confirm'],len(d),round(num(d[vcol(d)]).sum()),loc,t['tab'],OWN.get(t['code'],'Kannan / Ram'),'','Not started'])
 W=[7,18,16,55,60,40,45,8,12,40,30,16,12,14]
 for i,w in enumerate(W,1): tl.column_dimensions[get_column_letter(i)].width=w
 for c in tl[1]: c.font=H; c.fill=HF; c.alignment=wrap
@@ -202,7 +203,7 @@ for t in T:
     ncol=len(d.columns)+len(UPD); ws.merge_cells(start_row=1,start_column=1,end_row=1,end_column=ncol); ws.merge_cells(start_row=2,start_column=1,end_row=2,end_column=ncol)
     ws.row_dimensions[1].height=48; ws.row_dimensions[2].height=78
     ws.append(['Task']+list(d.columns)+UPD)
-    for r in d.itertuples(index=False): ws.append([t['code']]+[None if (isinstance(v,float) and np.isnan(v)) else v for v in r]+['','Not started','','','',''])
+    for r in d.itertuples(index=False): ws.append([t['code']]+[None if (isinstance(v,float) and np.isnan(v)) else v for v in r]+[OWN.get(t['code'],'Kannan / Ram'),'Not started','','','',''])
     for c in ws[3]: c.font=H; c.fill=HF; c.alignment=wrap
     for i,c in enumerate(ws[3],1):
         L=max([len(str(c.value))]+[len(str(ws.cell(r,i).value or '')) for r in range(4,min(ws.max_row,200)+1)])

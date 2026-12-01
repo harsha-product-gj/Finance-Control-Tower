@@ -37,3 +37,13 @@ ingest/flipkart/run_recon.sh --from 2026-10-01 --to 2026-11-30 --in ~/fk_exports
 Inputs in `--in` (several parts per report are fine): `fk_orders_*.xlsx`, `fk_returns_*.xlsx`, `fk_pnl_*.xlsx`, `fk_settled_YYYY-MM*.xlsx` (one per payout month),
 `uc_sale_orders*.csv`, `uc_courier_returns*.csv`, `uc_reverse_pickup*.csv`; optional `uc_early_*.csv` (Unicommerce sale orders before the window) and `fk_ssr_*.csv` (Seller Hub Self Ship Returns, In Progress).
 Re-running the 1 Sep–31 Oct 2026 inputs with `--asof 2026-11-30` reproduces the verified order-item master exactly (20,662 rows, every cell).
+
+### Flipkart weekly run: carrying the team's updates over
+
+After `ingest/flipkart/run_recon.sh`, export last week's team Google Sheet as xlsx and run
+`python3 ingest/flipkart/carry.py --prev <last week's sheet.xlsx> --new <this run's Ops task sheet>`.
+It copies Status / What you found / Evidence / Updated by / Update date by Task + Order Item ID, marks each row
+New or Carried over, lists rows that no longer flag in a "Closed since last run" tab, and adds counts to the Task list.
+
+Timing rules (recon2.py): delivered items still inside the payout cycle (95th pct payout lag + 7 days) are tagged
+F13 and counted as tallied; items Unicommerce shows delivered in the last 3 days, not yet updated on Flipkart, stay F60 (watch).

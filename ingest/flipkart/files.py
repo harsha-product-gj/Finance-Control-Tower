@@ -73,7 +73,7 @@ FC=['order_item_id','order_id','order_date','sku','fulfilment_type','order_item_
     'uc_return_date','uc_rto_delivered','uc_rto_putaway','uc_rto_putaway_date','return_id','return_type','return_status','return_reason','return_expectation','return_result','return_approval_date','return_age_days',
     'fk_delivered','uc_delivered','fk_projected_payout','fk_amount_settled','fk_amount_pending','payout_tag','value_ref','recon_tag']
 dump=m[FC].sort_values(['recon_tag','order_date'])
-tal=dump[dump.recon_tag.str.match(r'F0[0-4]|F10')]
+tal=dump[dump.recon_tag.str.match(r'F0[0-4]|F1[03]')]
 # open returns from the returns report (includes returns on orders placed before Sep)
 r=pd.concat([simple(f,'Returns') for f in files('fk_returns_*.xlsx')]).drop_duplicates('return_id')
 op=r[r.return_status=='init'].copy()
@@ -110,7 +110,7 @@ for _,x in g1.iterrows(): cc.append(dict(claim_type='Flipkart: delivered but zer
 for _,x in g2.iterrows(): cc.append(dict(claim_type='Flipkart: return cancelled, zero payout',counterparty='Flipkart',order_item_id=x.order_item_id,order_id=x.order_id,sku=x.sku,awb=x.uc_awb,amount_est=x.value_ref,basis='Customer kept product; ledger shows RETURN_CANCELLED with nothing settled'))
 cc=track(pd.DataFrame(cc))
 tabs=[('All orders',dump,'Every Flipkart order item ('+MONTHS+') with Flipkart + Unicommerce status and tag'),
- ('Tallied',tal,'No confusion: delivered and paid on both, cancelled on both, returned and closed, superseded Flipkart lines, FBF'),
+ ('Tallied',tal,'No confusion: delivered and paid on both, delivered with payout not due yet, cancelled on both, returned and closed, superseded Flipkart lines, FBF'),
  ('G1 Delivered, FK cancelled 0 pay',track(g1),'Courier delivered; Flipkart shows cancelled/RTO and pays nothing'),
  ('G2 Delivered, return cxl 0 pay',track(g2),'Delivered, customer return cancelled, Flipkart ledger shows nothing settled'),
  ('G3 RTO back, open on FK',track(g3[RCOLS]),'RTO back in warehouse per Unicommerce; return still open on Flipkart'),

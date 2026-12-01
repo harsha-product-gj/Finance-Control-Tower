@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Intellsys type: Inter everywhere (the system's recommended match), headings at 653. */
+@theme inline {
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, "Segoe UI Mono", "Ubuntu Mono", monospace;
+}
+
+html[data-color-mode="dark"] { color-scheme: dark; }
+
+/* Brand wordmark: green "sleepy" on light, cream on dark (brand guideline colours) */
+.sh-wordmark-sleepy { color: #3a6549; }
+html[data-color-mode="dark"] .sh-wordmark-sleepy { color: #faeed6; }
+
+/* Collapsible module sidebar (toggled from the top bar) */
+html[data-sidebar="collapsed"] .sh-module-sidebar { display: none; }
+/* Intellsys mark at the foot of the rail only when the module sidebar (with its own footer) is hidden */
+@media (min-width: 64rem) { html:not([data-sidebar="collapsed"]) .sh-rail-mark { display: none; } }
+
+html,
+body {
+  background: var(--ds-surface-sunken);
+  color: var(--ds-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@layer components {
+  .ds-heading-xxlarge { font-size: 2rem; line-height: 2.25rem; font-weight: 653; }
+  .ds-heading-large { font-size: 1.5rem; line-height: 1.75rem; font-weight: 653; }
+  .ds-heading-medium { font-size: 1.25rem; line-height: 1.5rem; font-weight: 653; }
+  .ds-heading-small { font-size: 1rem; line-height: 1.25rem; font-weight: 653; }
+  .ds-heading-xsmall { font-size: 0.875rem; line-height: 1.25rem; font-weight: 653; }
+  .ds-heading-xxsmall { font-size: 0.75rem; line-height: 1rem; font-weight: 653; }
+  .ds-body-small { font-size: 0.75rem; line-height: 1rem; }
+  .ds-metric-large { font-size: 1.75rem; line-height: 2rem; font-weight: 653; }
+
+  /* Data table (Intellsys DataTable) */
+  .ds-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; }
+  .ds-table th {
+    background: var(--ds-background-accent-gray-subtlest);
+    color: var(--ds-text-subtle);
+    font-size: 12px; line-height: 16px; font-weight: 653;
+    text-align: left; padding: 12px 8px;
+    border-bottom: 1px solid var(--ds-border);
+    white-space: nowrap;
+  }
+  .ds-table td { padding: 10px 8px; border-bottom: 1px solid var(--ds-border); vertical-align: top; background: var(--ds-surface); }
+  .ds-table tbody tr:last-child td { border-bottom: 0; }
+  .ds-table tbody tr:hover td { background: var(--ds-surface-hovered); }
+  .ds-table tr.is-selected td { background: var(--ds-background-selected); }
+  .ds-table .ds-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .ds-empty { color: var(--ds-text-disabled); }
+
+  /* 40px text field */
+  .ds-input {
+    height: 40px; width: 100%; box-sizing: border-box;
+    border: 1px solid var(--ds-border-input); background: var(--ds-background-input);
+    border-radius: var(--ds-radius-medium); padding: 0 8px; color: var(--ds-text); outline: none;
+  }
+  .ds-input:hover { background: var(--ds-background-input-hovered); }
+  .ds-input:focus { border-color: var(--ds-border-focused); box-shadow: inset 0 0 0 1px var(--ds-border-focused); }
+  .ds-input::placeholder { color: var(--ds-text-subtlest); }
+
+  .ds-focus:focus-visible { outline: 2px solid var(--ds-border-focused); outline-offset: 2px; }
+}

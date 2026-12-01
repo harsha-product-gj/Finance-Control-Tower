@@ -1,0 +1,25 @@
+import {
+  Activity, ArrowLeftRight, CalendarCheck, ChartPie, FileSearch, HandCoins, History, LayoutDashboard, ReceiptIndianRupee,
+  TrendingUp, TriangleAlert, Wallet, type LucideProps,
+} from "lucide-react";
+import type { IconName } from "@/lib/nav";
+
+const MAP: Record<IconName, React.ComponentType<LucideProps>> = {
+  recon: ArrowLeftRight,
+  receivables: HandCoins,
+  cash: Wallet,
+  margin: TrendingUp,
+  pnl: ChartPie,
+  compliance: CalendarCheck,
+  health: Activity,
+  overview: LayoutDashboard,
+  payouts: ReceiptIndianRupee,
+  gaps: TriangleAlert,
+  lookup: FileSearch,
+  runs: History,
+};
+
+export function NavIcon({ name, size = 16 }: { name: IconName; size?: number }) {
+  const I = MAP[name];
+  return <I size={size} strokeWidth={1.75} aria-hidden />;
+}

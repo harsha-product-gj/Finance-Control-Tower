@@ -3,9 +3,11 @@
 
 export type IconName =
   | "recon" | "receivables" | "cash" | "margin" | "pnl" | "compliance" | "health"
-  | "overview" | "payouts" | "gaps" | "lookup" | "runs" | "roadmap" | "downloads" | "folder";
+  | "overview" | "payouts" | "gaps" | "lookup" | "runs" | "roadmap" | "downloads" | "folder"
+  | "total" | "tasks" | "invoices" | "po";
 
-export type NavItem = { label: string; href: string; icon: IconName; soon?: boolean };
+/** group: heading shown above the item in the sidebar when it changes (e.g. the channel). */
+export type NavItem = { label: string; href: string; icon: IconName; soon?: boolean; group?: string };
 export type NavApp = {
   id: string;
   label: string;
@@ -22,14 +24,20 @@ export const APPS: NavApp[] = [
     id: "recon",
     label: "Reconciliation",
     icon: "recon",
-    href: "/recon",
+    href: "/recon/overall",
     match: ["/recon"],
     items: [
-      { label: "Overview", href: "/recon", icon: "overview" },
-      { label: "Payouts", href: "/recon/payouts", icon: "payouts" },
-      { label: "Gaps", href: "/recon/gaps", icon: "gaps" },
-      { label: "Order lookup", href: "/recon/orders", icon: "lookup" },
-      { label: "Run history", href: "/recon/runs", icon: "runs" },
+      { label: "Total business", href: "/recon/overall", icon: "total", group: "All channels" },
+      { label: "Overview", href: "/recon", icon: "overview", group: "Flipkart" },
+      { label: "Payouts", href: "/recon/payouts", icon: "payouts", group: "Flipkart" },
+      { label: "Gaps", href: "/recon/gaps", icon: "gaps", group: "Flipkart" },
+      { label: "Order lookup", href: "/recon/orders", icon: "lookup", group: "Flipkart" },
+      { label: "Run history", href: "/recon/runs", icon: "runs", group: "Flipkart" },
+      { label: "Overview", href: "/recon/retailez", icon: "overview", group: "Amazon (RetailEZ)" },
+      { label: "Tasks", href: "/recon/retailez/tasks", icon: "tasks", group: "Amazon (RetailEZ)" },
+      { label: "Invoices", href: "/recon/retailez/invoices", icon: "invoices", group: "Amazon (RetailEZ)" },
+      { label: "Payments", href: "/recon/retailez/payments", icon: "payouts", group: "Amazon (RetailEZ)" },
+      { label: "PO stream", href: "/recon/retailez/pos", icon: "po", group: "Amazon (RetailEZ)" },
     ],
   },
   {

@@ -46,7 +46,8 @@ export function AppRail({ apps = APPS }: { apps?: NavApp[] }) {
 function useScopedHref() {
   const sp = useSearchParams();
   return (href: string) => {
-    if (!href.startsWith("/recon") || href.startsWith("/recon/orders")) return href;
+    // Run and months belong to the Flipkart screens; RetailEZ and the total view have their own.
+    if (!href.startsWith("/recon") || href.startsWith("/recon/orders") || href.startsWith("/recon/retailez") || href.startsWith("/recon/overall")) return href;
     const keep = href.startsWith("/recon/runs") ? ["from", "to"] : ["run", "from", "to"];
     const q = new URLSearchParams();
     for (const k of keep) { const v = sp.get(k); if (v) q.set(k, v); }
@@ -72,7 +73,7 @@ export function ModuleNav({ apps = APPS, variant }: { apps?: NavApp[]; variant: 
               className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 py-2 ${
                 on ? "border-ds-border-selected font-medium text-ds-text-selected" : "border-transparent text-ds-text"
               }`}>
-              <NavIcon name={i.icon} /> {i.label}
+              <NavIcon name={i.icon} /> {i.label === "Overview" && i.group ? i.group : i.label}
             </Link>
           );
         })}
@@ -83,13 +84,14 @@ export function ModuleNav({ apps = APPS, variant }: { apps?: NavApp[]; variant: 
   return (
     <nav aria-label={app.label} className="sh-module-sidebar hidden w-56 shrink-0 flex-col border-r border-ds-border bg-ds-surface p-2 lg:flex">
       <p className="ds-heading-xxsmall px-2 pt-2 pb-2 text-ds-text-subtlest uppercase">{app.label}</p>
-      {app.id === "recon" && <p className="px-2 pb-2 text-xs text-ds-text-subtlest">Flipkart</p>}
       <ul className="space-y-0.5">
-        {app.items.map((i) => {
+        {app.items.map((i, n) => {
           const on = isActive(pathname, i.href, hrefs);
           const base = "relative flex h-8 items-center gap-2 rounded-ds-small px-2";
+          const heading = i.group && i.group !== app.items[n - 1]?.group ? i.group : null;
           return (
             <li key={i.href}>
+              {heading && <p className={`px-2 pb-1 text-xs text-ds-text-subtlest ${n > 0 ? "pt-3" : ""}`}>{heading}</p>}
               <Link href={scoped(i.href)} aria-current={on ? "page" : undefined}
                 className={`${base} ds-focus ${
                   on

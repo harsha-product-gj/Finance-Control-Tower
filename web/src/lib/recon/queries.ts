@@ -39,7 +39,7 @@ export type TaskRow = {
 };
 
 /** Fetch every row of a filtered select, pages in parallel after the first. */
-async function fetchAll<T>(build: (from: number, to: number, count: boolean) => PromiseLike<{ data: T[] | null; count: number | null; error: { message: string } | null }>) {
+export async function fetchAll<T>(build: (from: number, to: number, count: boolean) => PromiseLike<{ data: T[] | null; count: number | null; error: { message: string } | null }>) {
   const first = await build(0, PAGE - 1, true);
   if (first.error) throw new Error(first.error.message);
   const total = first.count ?? first.data?.length ?? 0;
@@ -87,9 +87,9 @@ export function getTasks() {
   return taskCache.rows;
 }
 
-/** Recon runs that have results, newest first. Empty runs (failed loads) are left out. */
+/** Flipkart recon runs that have results, newest first. Empty runs (failed loads) are left out. */
 export async function getRuns(): Promise<Run[]> {
-  const { data, error } = await db().from("recon_runs").select("*").order("run_at", { ascending: false });
+  const { data, error } = await db().from("recon_runs").select("*").eq("channel", "flipkart").order("run_at", { ascending: false });
   if (error) throw new Error(error.message);
   const runs = await Promise.all(
     (data ?? []).map(async (r) => {

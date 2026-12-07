@@ -37,11 +37,13 @@ export const PHASES: Phase[] = [
     steps: [
       { label: "Amazon self-ship parser", status: "todo" },
       { label: "Amazon reconciliation", status: "todo" },
-      { label: "RetailEZ parser", status: "todo" },
-      { label: "RetailEZ 45-day dues", status: "todo" },
-      { label: "Event discount share", status: "todo" },
-      { label: "Receivables ageing by marketplace", status: "todo" },
-      { label: "Amazon and RetailEZ workings in Downloads", status: "todo" },
+      { label: "RetailEZ recon built (Sep–Nov), owner tasks on the Google Sheet", status: "done" },
+      { label: "RetailEZ loaded into the database and shown in the app", status: "done" },
+      { label: "RetailEZ dues and ageing", status: "done" },
+      { label: "Event discount share checked against RetailEZ emails", status: "doing" },
+      { label: "Total business view across channels", status: "done" },
+      { label: "Receivables ageing by marketplace", status: "doing" },
+      { label: "Amazon and RetailEZ workings in Downloads", status: "doing" },
     ],
   },
   {

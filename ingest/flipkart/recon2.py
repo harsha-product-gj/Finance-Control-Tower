@@ -5,7 +5,7 @@ import pandas as pd, numpy as np
 num=lambda x: pd.to_numeric(x,errors='coerce').fillna(0)
 dt=lambda x: pd.to_datetime(x,errors='coerce')
 # ---------------- Flipkart
-o=pd.concat([simple(f,'Orders') for f in files('fk_orders_*.xlsx')]).drop_duplicates('order_item_id')
+o=fk_orders(files('fk_orders_*.xlsx'))
 p=pd.concat([pnl(f) for f in files('fk_pnl_*.xlsx')]); p=p[p['Order Item ID'].notna()].drop_duplicates('oi')
 r=pd.concat([simple(f,'Returns') for f in files('fk_returns_*.xlsx')]).drop_duplicates('return_id')
 s=pd.concat([settled(f) for f in SETTLED])

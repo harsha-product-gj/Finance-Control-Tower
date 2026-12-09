@@ -33,3 +33,19 @@ def simple(path,sheet):
     for c in ['order_item_id','sku','fsn','return_id','Order Item ID','SKU','FSN']:
         if c in d: d[c]=clean(d[c])
     return d
+# Flipkart Orders report: a multi-unit order item appears as several rows (one per status/shipment, e.g. DELIVERED 1 + RETURNED 1).
+# Collapse to one row per order_item_id: quantity summed, status = most progressed, status_mix lists every row.
+# Across files the first file that has an item wins (use one fresh input folder per run).
+ORDER_RANK={'DELIVERED':0,'RETURNED':1,'RETURN_REQUESTED':2,'SHIPPED':3,'READY_TO_SHIP':4,'APPROVED':5,'APPROVAL_HOLD':6,'CANCELLED':7,'REJECTED':8}
+def fk_orders(paths):
+    d=pd.concat([simple(f,'Orders').assign(_f=i) for i,f in enumerate(paths)],ignore_index=True)
+    d=d[d._f==d.groupby('order_item_id')._f.transform('min')].copy()
+    d['_q']=pd.to_numeric(d.quantity,errors='coerce').fillna(1)
+    d['_r']=np.where(d.dispatched_date.notna(),0,10)+d.order_item_status.map(ORDER_RANK).fillna(9)
+    d=d.sort_values(['order_item_id','_r'])
+    g=d.groupby('order_item_id',sort=False)
+    mix=g.apply(lambda x:'; '.join(f'{s} x{int(q)}' for s,q in zip(x.order_item_status,x._q)),include_groups=False)
+    out=g.head(1).set_index('order_item_id')
+    out['quantity']=g._q.sum().astype(int).astype(str)
+    out['status_rows']=g.size(); out['status_mix']=mix
+    return out.reset_index().drop(columns=['_f','_q','_r'])

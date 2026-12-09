@@ -5,7 +5,7 @@ num=lambda x: pd.to_numeric(x,errors='coerce').fillna(0)
 dt=lambda x: pd.to_datetime(x,errors='coerce',dayfirst=False)
 
 # ---------- load
-o=pd.concat([simple(f,'Orders') for f in files('fk_orders_*.xlsx')]).drop_duplicates('order_item_id')
+o=fk_orders(files('fk_orders_*.xlsx'))
 o['order_date_d']=dt(o.order_date).dt.normalize()
 o['dispatched_d']=dt(o.dispatched_date); o['delivered_d']=dt(o.order_delivery_date)
 p=pd.concat([pnl(f) for f in files('fk_pnl_*.xlsx')]); p=p[p['Order Item ID'].notna()].drop_duplicates('oi')

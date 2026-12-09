@@ -17,7 +17,7 @@ from openpyxl.styles import Font
 
 TEAM = ['Status', 'What you found', 'Evidence / ticket / claim ID', 'Updated by', 'Update date']
 KEYS = ['Task', 'Order Item ID', 'Return ID', 'Claim type']
-DEFAULTS = {'Not started', 'No action needed', '', 'nan', 'None'}
+DEFAULTS = {'Not started', '', 'nan', 'None'}  # 'No action needed' is a real team answer: carry it
 HDR = 3  # header row of task tabs (1-based)
 
 
